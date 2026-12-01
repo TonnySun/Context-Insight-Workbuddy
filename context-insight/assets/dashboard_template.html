@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Context Insight · WorkBuddy 上下文洞察</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#1f2937;--muted:#6b7280;--sub:#9ca3af;--blue:#2563eb;--red:#dc2626;--amber:#f59e0b;--violet:#7c3aed;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:13px}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:16px}
+.brand .dot{width:9px;height:9px;border-radius:50%;background:var(--violet)}
+.tag{font-size:11px;color:var(--muted);background:#f3f4f6;padding:3px 8px;border-radius:9px}
+.tag.live.on{background:#ecfdf5;color:#047857}
+.tag.live.warn{background:#fffbeb;color:#92400e}
+.spacer{flex:1}
+.search{border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;width:210px;outline:none}
+.search:focus{border-color:var(--blue)}
+select,.rf{border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12px;background:#fff;color:var(--text);cursor:pointer}
+select:focus,.rf:hover{border-color:var(--blue);color:var(--blue)}
+.wrap{padding:16px 22px 70px;max-width:1560px;margin:0 auto}
+.note{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;color:#1e40af;font-size:11.5px;line-height:1.7;margin-bottom:14px}
+.note .more{border:none;background:transparent;color:var(--blue);font-size:11.5px;cursor:pointer;padding:0 0 0 6px;text-decoration:underline}
+.note .detail{margin-top:6px;padding-top:6px;border-top:1px dashed #bfdbfe}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 14px}
+.kpi .l{color:var(--muted);font-size:11px}
+.kpi .v{font-size:20px;font-weight:700;margin-top:4px}
+.kpi .v small{font-size:10.5px;color:var(--muted);font-weight:400;margin-left:3px}
+.kpi .sub{font-size:10px;color:var(--sub);margin-top:3px}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.bigcard{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:14px 16px;min-height:210px}
+.bigcard h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:600;display:flex;gap:6px;align-items:center}
+.bigcard h2 .r{margin-left:auto;font-size:10.5px;color:var(--sub);font-weight:400}
+.ringwrap{display:flex;gap:16px;align-items:center}
+.ring{width:104px;height:104px;border-radius:50%;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center}
+.ring::after{content:'';position:absolute;inset:16px;background:#fff;border-radius:50%}
+.ring .in{position:relative;z-index:1;text-align:center;line-height:1.25}
+.ring .in b{font-size:15px;display:block}
+.ring .in span{font-size:9.5px;color:var(--muted)}
+.legendgrid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:11px}
+.lg{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.lg i{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.lg .nm{color:var(--muted);white-space:nowrap}
+.lg .pc{font-weight:600;margin-left:auto;white-space:nowrap}
+.lg .vl{color:var(--sub);font-size:10px;width:100%;padding-left:13px;margin-top:-3px}
+.metricgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;flex:1}
+.metric{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff}
+.metric b{display:block;font-size:20px;line-height:1.2}
+.metric b small{font-size:11px;color:var(--muted);font-weight:400}
+.metric span{font-size:10.5px;color:var(--muted)}
+.metric em{display:block;font-style:normal;font-size:10px;color:var(--sub);margin-top:4px}
+.rank4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.rankcard{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 15px;min-height:184px}
+.rankcard h2{font-size:13px;margin:0 0 4px}
+.rankcard .sum{font-size:10.5px;color:var(--muted);margin-bottom:9px}
+.rk{display:flex;align-items:center;gap:7px;font-size:11px;margin-bottom:5px}
+.rk .nm{width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk .track{flex:1;height:7px;background:#f1f3f6;border-radius:4px;overflow:hidden}
+.rk .track i{display:block;height:100%;border-radius:4px;background:var(--blue)}
+.rk .ct{width:64px;text-align:right;color:var(--muted);font-size:10.5px;flex-shrink:0}
+.rk.pink .track i{background:#ec4899}.rk.teal .track i{background:#14b8a6}.rk.amber .track i{background:var(--amber)}
+.sessbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.sessbar h2{font-size:14px;margin:0}
+.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 11px;font-size:11.5px;cursor:pointer;color:var(--muted)}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 14px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;min-height:172px}
+.scard:hover{border-color:var(--blue);box-shadow:0 3px 12px rgba(37,99,235,.12);transform:translateY(-1px)}
+.scard.cur{border-color:var(--blue);box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.scard .hd{display:flex;align-items:flex-start;gap:7px;margin-bottom:7px}
+.scard .ttl{font-size:12.5px;font-weight:600;line-height:1.4;flex:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.curTag{font-size:9.5px;background:#dbeafe;color:#1d4ed8;border-radius:4px;padding:2px 5px;white-space:nowrap;font-weight:600}
+.scard .ago{font-size:10px;color:var(--sub);white-space:nowrap}
+.scard .meta{font-size:10.5px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+.scard .meta b{background:#f3f4f6;border-radius:4px;padding:1px 5px;font-weight:500;color:#4b5563}
+.scard .body{display:flex;align-items:center;gap:11px;margin-top:auto}
+.ringbox{width:62px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:3px}
+.miniring{width:56px;height:56px;border-radius:50%;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700}
+.miniring::after{content:'';position:absolute;inset:7px;background:#fff;border-radius:50%}
+.miniring span{position:relative;z-index:1}
+.rlabel{font-size:9.5px;color:var(--sub);white-space:nowrap}
+.snum{font-size:10.5px;color:var(--muted);line-height:1.7;min-width:0}
+.snum b{display:block;color:var(--text);font-size:14px;line-height:1.3}
+.snum .lb{color:var(--sub);font-size:10px}
+.snum .fee{color:var(--sub);font-size:10px;margin-top:2px}
+.scard .last{font-size:10.5px;color:var(--sub);border-top:1px dashed var(--line);margin-top:9px;padding-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);font-size:12px;padding:14px 0}
+.foot{color:var(--muted);font-size:11px;margin-top:16px;line-height:1.7}
+.hm{display:grid;grid-template-columns:repeat(auto-fit,minmax(11px,1fr));gap:3px}
+.hm i{aspect-ratio:1;border-radius:3px;background:#eef0f3}
+.drawer-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:none}
+.drawer{position:fixed;top:0;right:0;width:min(780px,93vw);height:100vh;background:var(--bg);z-index:41;overflow-y:auto;padding:18px 22px 60px;box-shadow:-4px 0 24px rgba(0,0,0,.15);display:none}
+.drawer.open,.drawer-mask.open{display:block}
+.drawer-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.drawer-head h2{font-size:16px;margin:0;flex:1;word-break:break-word}
+.close{border:none;background:#eef0f3;border-radius:7px;width:30px;height:30px;cursor:pointer;font-size:16px}
+.tabs{display:flex;gap:3px;margin-bottom:14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{padding:7px 11px;cursor:pointer;font-size:12px;color:var(--muted);border-bottom:2px solid transparent}
+.tab.on{color:var(--blue);border-color:var(--blue);font-weight:600}
+.sec{display:none}.sec.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px 15px;margin-bottom:12px}
+.card h2{font-size:13px;margin:0 0 10px}
+.card h2 .hint{font-size:10.5px;color:var(--sub);font-weight:400}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
+.stack{display:flex;height:24px;border-radius:6px;overflow:hidden;margin:9px 0}
+.stack i{height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:4px}
+.legend b{width:9px;height:9px;border-radius:2px;display:inline-block}
+.bars{display:flex;align-items:flex-end;gap:3px;height:126px;padding-top:10px}
+.barcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0;position:relative}
+.entries{font-size:11.5px;line-height:1.6}
+.entry{background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 10px;margin-bottom:6px;word-break:break-all}
+.entry .t{color:var(--muted);font-size:10.5px;margin-right:6px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;border-radius:9px;padding:11px 18px;font-size:12.5px;z-index:60;display:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.on{display:block}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand"><span class="dot"></span>Context Insight</div>
+  <span class="tag">WorkBuddy 上下文洞察</span>
+  <span class="tag" id="scopeTag"></span>
+  <span class="tag live" id="liveStatus"></span>
+  <span class="tag" id="updAt"></span>
+  <div class="spacer"></div>
+  <input class="search" id="search" placeholder="搜索会话 / 工作区…">
+  <select id="sort"><option value="recent">最近更新</option><option value="tokens">Token 总用量</option><option value="steps">步数</option><option value="pct">当前上下文</option></select>
+  <button class="rf" id="refreshBtn" title="现场重新采集本地数据">↻ 刷新</button>
+</div>
+<div class="wrap">
+  <div class="note" id="dataNote"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="big2">
+    <div class="bigcard"><h2>◔ Token 构成 <span class="r" id="tokSum"></span></h2><div class="ringwrap"><div class="ring" id="tokenRing"></div><div class="legendgrid" id="tokenLegend"></div></div></div>
+    <div class="bigcard"><h2>◷ 活动与响应 <span class="r">真实事件计数 · 非模型计时</span></h2><div class="ringwrap"><div class="metricgrid" id="metrics"></div></div></div>
+  </div>
+  <div class="rank4">
+    <div class="rankcard"><h2>▦ 项目分布</h2><div class="sum" id="projSum"></div><div id="proj"></div></div>
+    <div class="rankcard"><h2>◈ 技能加载</h2><div class="sum" id="skillSum"></div><div id="skill"></div></div>
+    <div class="rankcard"><h2>◇ 工具调用</h2><div class="sum" id="toolSum"></div><div id="tool"></div></div>
+    <div class="rankcard"><h2>▷ 命令执行</h2><div class="sum" id="progSum"></div><div id="prog"></div></div>
+  </div>
+  <div class="sessbar"><h2>会话 <span id="sessCount" style="color:var(--muted);font-weight:400"></span></h2>
+    <span class="chip on" data-f="all">全部</span><span class="chip" data-f="7d">近 7 天</span><span class="chip" data-f="30d">近 30 天</span>
+    <div class="spacer"></div><span style="font-size:11px;color:var(--sub)" id="heatHint"></span>
+  </div>
+  <div class="hm" id="heat" style="margin-bottom:12px"></div>
+  <div class="cards" id="cards"></div>
+  <div class="foot" id="foot"></div>
+</div>
+<div class="drawer-mask" id="mask"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head"><h2 id="dTitle"></h2><button class="close" id="close">×</button></div>
+  <div class="tabs">
+    <div class="tab on" data-s="stats">Stats</div><div class="tab" data-s="trend">Token Trend</div>
+    <div class="tab" data-s="compose">上下文构成</div><div class="tab" data-s="files">File Activity</div>
+    <div class="tab" data-s="cmds">命令活动</div><div class="tab" data-s="events">Events</div>
+  </div>
+  <div class="sec on" id="sec-stats"></div><div class="sec" id="sec-trend"></div>
+  <div class="sec" id="sec-compose"></div><div class="sec" id="sec-files"></div>
+  <div class="sec" id="sec-cmds"></div><div class="sec" id="sec-events"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+let D = __DASH_DATA__;
+// 不再按协议判断"是否实时"：即使 file:// 双击打开，也主动探测本机服务并拉实时数据。
+let LIVE = false;          // 是否已连上本地服务
+let liveBase = '';         // 实际服务地址，如 http://127.0.0.1:8766
+const API_PORTS = (() => { const a=[]; for(let p=8765;p<=8794;p++) a.push(p); return a; })(); // 默认端口+顺延范围，与 render.py 一致
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => {n=n||0;return n>=1e8?(n/1e8).toFixed(2)+'亿':n>=1e4?(n/1e4).toFixed(1)+'万':n>=1000?(n/1000).toFixed(1)+'k':String(n);};
+const comma = n => String(n||0).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const pctf = v => {v=v||0;return v>0&&v<0.1?'&lt;0.1%':v.toFixed(1)+'%';};
+const COMP=[['system','系统提示词','#8b5cf6'],['tools','工具定义','#f59e0b'],['user','用户消息','#3b82f6'],['injected','注入内容','#06b6d4'],['skill','技能注入','#ec4899'],['tool_result','工具调用','#14b8a6'],['reply','模型回复','#22c55e'],['thinking','模型思考','#a855f7'],['other','其他开销','#94a3b8']];
+const NO_PERSIST={system:1,tools:1};
+// 0 值分三种：宿主未落盘 / 该类本地无独立记录 / 本范围确实没有数据
+const zeroNote=k=>NO_PERSIST[k]?' · 未落盘':(k==='other'?' · 无独立记录':' · 本次无数据');
+let sortKey='recent',filter='all',keyword='',lastFetch=0;
+
+function conic(parts,colors){let acc=0,st=[];parts.forEach((v,i)=>{const a=acc*3.6,b=(acc+v)*3.6;st.push(colors[i]+' '+a+'deg '+b+'deg');acc+=v;});if(acc<100)st.push('#eef0f3 '+(acc*3.6)+'deg 360deg');return 'conic-gradient('+st.join(',')+')';}
+function ago(s){if(!s)return '';const d=new Date(s.replace(/-/g,'/'));if(isNaN(d))return '';const h=(Date.now()-d)/3600000;if(h<1)return Math.max(1,Math.round(h*60))+'分钟前';if(h<24)return Math.round(h)+'小时前';if(h<24*30)return Math.round(h/24)+'天前';return Math.round(h/24/30)+'个月前';}
+function toast(s){const t=document.getElementById('toast');t.textContent=s;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200);}
+
+function setStatus(ok){
+  const el=document.getElementById('liveStatus');
+  if(!LIVE){el.className='tag live';el.textContent='⚪ 静态快照';el.title='未检测到本地实时服务；点右上角「↻ 刷新」会重新探测，服务启动后即可自动实时';}
+  else if(ok){el.className='tag live on';el.textContent='🟢 实时连接';el.title='打开页面 / 切回页面 / 手动刷新都会现场重采（10 秒内复用缓存）';}
+  else{el.className='tag live warn';el.textContent='🟡 连接中';el.title='正在连接本地实时服务';}
+  document.getElementById('updAt').textContent='更新于 '+(D.generated||'—');
+}
+
+// 主动探测本机服务：从默认端口到顺延范围逐个试，命中即锁定地址。
+// 这样 file:// 双击打开、或服务换了端口，都能自动连上。
+async function findService(){
+  for(const p of API_PORTS){
+    const base='http://127.0.0.1:'+p;
+    try{
+      const r=await fetch(base+'/api/snapshot?probe=1',{cache:'no-store'});
+      if(!r.ok)continue;
+      const j=await r.json();
+      if(j&&j.global&&j.kpi){liveBase=base;LIVE=true;return j;}
+    }catch(e){/* 该端口无服务，继续 */}
+  }
+  LIVE=false;liveBase='';return null;
+}
+
+function renderTop(){
+  const G=D.global||{},k=D.kpi||{},c=G.compose||{},A=G.activity||{};
+  document.getElementById('kpis').innerHTML=
+   '<div class="kpi"><div class="l">会话</div><div class="v">'+fmt(k.sessions)+'<small>个</small></div><div class="sub">本地已归档</div></div>'+
+   '<div class="kpi"><div class="l">累计请求 Token</div><div class="v">'+fmt(G.total_tokens)+'<small>tok</small></div><div class="sub">逐轮 usage 真实累加</div></div>'+
+   '<div class="kpi"><div class="l">逐轮请求</div><div class="v">'+fmt(k.requests)+'<small>次</small></div><div class="sub">usage.requests 累加</div></div>'+
+   '<div class="kpi"><div class="l">压缩事件</div><div class="v">'+fmt(k.compacts)+'<small>次</small></div><div class="sub">宿主真实记录</div></div>';
+  document.getElementById('scopeTag').textContent='范围：'+({all:'全部',recent:'近14天','7d':'近7天','30d':'近30天'}[D.scope]||D.scope||'全部');
+  document.getElementById('dataNote').innerHTML='<b>数据口径</b>：累计 Token / 轮次 / 步数 / 排行来自逐轮存档真实记录；<b>九类构成是按消息内容长度分摊的估算</b>（总量真实）；系统提示词与工具定义宿主未落盘、显示「未落盘」。<b>耗时统计已移除</b>——本地只有事件时间戳，没有内容块级计时，做不出 dsh 那种精确耗时，改用真实事件计数。费用无账单字段，显示为「—」。 <button class="more" id="noteToggle" type="button">展开详细说明 ▾</button><div class="detail" id="noteDetail" style="display:none">历史版本把相邻事件的时间间隔包装成「模型等待 / 等用户」等分类，其中「等用户」大部分其实是用户离开后的空闲，且混入了记账与文件快照事件的间隔，属误导性指标，本版移除。保留的构成分摊、快照占用率均显式标注估算性质。「当前会话」标记取自宿主环境变量 CODEBUDDY_SESSION_ID，取不到就不标，不用「最近更新」臆测。</div>';
+  document.getElementById('noteToggle').onclick=function(){const el=document.getElementById('noteDetail'),o=el.style.display==='none';el.style.display=o?'block':'none';this.textContent=o?'收起详细说明 ▴':'展开详细说明 ▾';};
+
+  const tot=COMP.reduce((a,x)=>a+(c[x[0]]||0),0)||1;
+  document.getElementById('tokenRing').style.background=conic(COMP.map(x=>(c[x[0]]||0)/tot*100),COMP.map(x=>x[2]));
+  document.getElementById('tokenRing').innerHTML='<div class="in"><b>'+fmt(tot)+'</b><span>总用量</span></div>';
+  document.getElementById('tokSum').textContent='九类构成 · '+COMP.filter(x=>!(c[x[0]]||0)).length+' 类无记录';
+  document.getElementById('tokenLegend').innerHTML=COMP.map(x=>{const v=c[x[0]]||0;return '<div class="lg"><i style="background:'+x[2]+'"></i><span class="nm">'+x[1]+'</span><span class="pc">'+pctf(v/tot*100)+'</span><span class="vl">'+fmt(v)+(v===0?zeroNote(x[0]):'')+'</span></div>';}).join('');
+
+  document.getElementById('metrics').innerHTML=
+   '<div class="metric"><b>'+comma(A.roundtrip)+' <small>次</small></b><span>模型往返 / 生成</span><em>function_call_result → 下一轮</em></div>'+
+   '<div class="metric"><b>'+comma(A.tool_exec)+' <small>次</small></b><span>工具执行</span><em>调用 → 结果返回</em></div>'+
+   '<div class="metric"><b>'+comma(G.steps)+' <small>次</small></b><span>工具步数</span><em>function_call 计数</em></div>'+
+   '<div class="metric"><b>'+comma(k.requests)+' <small>次</small></b><span>逐轮请求</span><em>usage.requests 累加</em></div>';
+
+  const rank=(id,obj,cls,color,fmtVal)=>{
+    const a=Object.entries(obj||{}),mx=Math.max(1,...a.map(x=>x[1])),f=fmtVal||(v=>'×'+v);
+    document.getElementById(id).innerHTML=a.length?a.map(x=>'<div class="rk '+cls+'"><span class="nm" title="'+esc(x[0])+'">'+esc(x[0])+'</span><span class="track"><i style="width:'+(x[1]/mx*100)+'%'+(color?';background:'+color:'')+'"></i></span><span class="ct">'+f(x[1])+'</span></div>').join(''):'<div class="empty">无记录</div>';
+  };
+  // 项目的值是 Token 用量，不是次数；目录名做可读化（取末段）
+  const proj=Object.fromEntries(Object.entries(G.projects||{}).map(x=>[String(x[0]).split(/[\\/]/).pop()||x[0],(x[1]&&x[1].tokens!=null?x[1].tokens:x[1])||0]));
+  rank('proj',proj,'','var(--violet)',v=>fmt(v)+'tok');
+  rank('skill',G.skills,'pink');rank('tool',G.tools,'teal');rank('prog',G.programs,'amber');
+  document.getElementById('projSum').textContent=Object.keys(G.projects||{}).length+' 个项目 · 按累计 '+fmt(G.total_tokens)+' tok 排名';
+  document.getElementById('skillSum').textContent=(G.skill_count||0)+' 个技能 · '+(G.skill_loads||0)+' 次加载';
+  document.getElementById('toolSum').textContent=(G.tool_count||0)+' 个工具 · '+(G.tool_calls||0)+' 次调用';
+  document.getElementById('progSum').textContent=(G.program_count||0)+' 个程序 · '+(G.program_runs||0)+' 次执行';
+}
+
+function renderHeat(){
+  const h=D.heat||{},mx=Math.max(1,...Object.values(h).map(v=>Math.abs(v||0))),days=[];
+  const base=new Date();base.setHours(0,0,0,0);
+  for(let i=55;i>=0;i--){const d=new Date(base.getTime()-i*86400000);
+    days.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));}
+  document.getElementById('heat').innerHTML=days.map(d=>{const v=h[d]||0;
+    return '<i title="'+esc(d)+'：'+fmt(v)+' tok" style="background:'+(v===0?'#eef0f3':'rgba(37,99,235,'+(0.2+Math.min(1,v/mx)*0.8)+')')+'"></i>';}).join('');
+  document.getElementById('heatHint').textContent='近 8 周 Token 活跃热力图 · '+Object.values(h).filter(v=>(v||0)>0).length+' 天有活动';
+}
+
+function emptyHtml(){
+  if(!(D.sessions||[]).length) return '<div class="empty">还没有采集到任何会话。请先运行 <code>collect.py</code> 采集数据，再执行 <code>render.py</code> 生成看板。</div>';
+  if(keyword||filter!=='all') return '<div class="empty">没有匹配的会话。<button class="more" id="clearFilter" type="button">清除筛选条件</button></div>';
+  return '<div class="empty">没有匹配的会话</div>';
+}
+function renderCards(){
+  const all=D.sessions||[];
+  let arr=[...all];
+  if(keyword){const q=keyword.toLowerCase();arr=arr.filter(s=>((s.title||'')+' '+(s.cwd||'')).toLowerCase().includes(q));}
+  if(filter!=='all'){const lim={'7d':7,'30d':30}[filter],cut=Date.now()-lim*86400000;arr=arr.filter(s=>(s.updated_ms||0)>=cut);}
+  const cmp={recent:(a,b)=>(b.updated_ms||0)-(a.updated_ms||0),tokens:(a,b)=>((b._deep||{}).total_tokens||0)-((a._deep||{}).total_tokens||0),steps:(a,b)=>((b._deep||{}).steps||0)-((a._deep||{}).steps||0),pct:(a,b)=>(b.pct||0)-(a.pct||0)}[sortKey];
+  arr.sort(cmp);
+  document.getElementById('sessCount').textContent=String(arr.length);
+  document.getElementById('cards').innerHTML=arr.map(s=>{
+    const i=all.indexOf(s),d=s._deep||{},p=Math.min(100,s.pct||0),ttl=s.title||'（无标题会话）',hasSnap=(s.size||0)>0;
+    const pc=!hasSnap?'var(--sub)':p>=100?'var(--red)':p>=70?'var(--amber)':'var(--blue)';
+    const ringTitle=hasSnap?('最后快照 '+fmt(s.used)+' / '+fmt(s.size)+' tok'):'无 session_usage 快照';
+    return '<div class="scard'+(s.cur?' cur':'')+'" data-i="'+i+'">'+
+      '<div class="hd"><div class="ttl" title="'+esc(ttl)+'">'+esc(ttl)+'</div>'+(s.cur?'<span class="curTag">当前</span>':'')+'<span class="ago">'+ago(s.updated)+'</span></div>'+
+      '<div class="meta"><b>'+esc(s.model||'未知模型')+'</b><span>'+(d.turns||0)+' 轮 '+(d.steps||0)+' 步</span><span>'+esc((s.updated||'').slice(0,10))+'</span></div>'+
+      '<div class="body"><div class="ringbox"><div class="miniring" style="background:conic-gradient('+pc+' '+(p*3.6)+'deg,#eef0f3 '+(p*3.6)+'deg 360deg);color:'+pc+'" title="'+esc(ringTitle)+'"><span>'+(hasSnap?pctf(p):'—')+'</span></div><div class="rlabel">上下文占用</div></div>'+
+      '<div class="snum"><b>'+fmt(d.total_tokens)+'</b><span class="lb">Token 总用量</span><div class="fee" title="宿主无成本/单价字段，无法估算金额">预估费用 —（无账单数据）</div></div></div>'+
+      '<div class="last">'+esc(d.last_message||'（无消息摘要）')+'</div></div>';
+  }).join('')||emptyHtml();
+  const cf=document.getElementById('clearFilter');
+  if(cf)cf.onclick=()=>{keyword='';filter='all';document.getElementById('search').value='';document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));renderCards();};
+  document.querySelectorAll('.scard').forEach(c=>c.onclick=()=>openDrawer(all[+c.dataset.i]));
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');filter=c.dataset.f;renderCards();});
+}
+
+function openDrawer(s){
+  const d=s._deep||{},c=d.compose||{},tot=COMP.reduce((a,x)=>a+(c[x[0]]||0),0)||1;
+  document.getElementById('dTitle').textContent=s.title||'（无标题会话）';
+  const rows=[['模型',esc(s.model||'未知模型')],['状态',esc(s.status||'—')],['轮次 / 步数',(d.turns||0)+' 轮 · '+(d.steps||0)+' 步'],
+    ['累计请求 Token',fmt(d.total_tokens)],['输入 / 输出',fmt(d.input)+' / '+fmt(d.output)],
+    ['缓存 / 推理',fmt(d.cached)+' / '+fmt(d.reasoning)],
+    ['上下文快照',(s.size||0)>0?(fmt(s.used)+' / '+fmt(s.size)+' tok（'+pctf(s.pct||0)+'）'):'—（无快照）'],
+    ['压缩事件',String(d.compacts||0)],['积分',(s.credit_count||0)+' 次 · '+(s.credit_total||0).toFixed(2)+'（非账单）'],
+    ['预估费用','—（宿主无成本字段，不可得）'],['工作区',esc(s.cwd||'—')]];
+  document.getElementById('sec-stats').innerHTML='<div class="card"><h2>Context Stats</h2><table>'+rows.map(x=>'<tr><td style="color:var(--muted);width:140px">'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table></div>'+
+    '<div class="card"><h2>技能 / 工具（本会话）</h2><div class="legend">'+(Object.entries(d.skills||{}).map(x=>'<span>◈ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无技能加载</span>')+'</div><div class="legend" style="margin-top:8px">'+(Object.entries(d.tools||{}).slice(0,10).map(x=>'<span>◇ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无工具调用</span>')+'</div></div>';
+
+  const turns=(s._turns||[]).filter(t=>t.kind==='turn'),compacts=(s._turns||[]).filter(t=>t.kind==='compact');
+  let th='';
+  if(turns.length){
+    const mx=Math.max(1,...turns.map(t=>t.total||0));
+    th='<div class="card"><h2>Token Trend <span class="hint">'+turns.length+' 轮 · '+compacts.length+' 次压缩 · ✂ 标在发生的轮次</span></h2><div class="legend" style="margin-bottom:6px"><span><b style="background:#3b82f6"></b>输入</span><span><b style="background:#10b981"></b>输出</span></div><div class="bars">'+
+      turns.map(t=>{const ih=Math.max(2,(t.input||0)/mx*108),oh=Math.max(1,(t.output||0)/mx*108),cp=compacts.some(x=>Math.abs(x.ts-t.ts)<2000);return '<div class="barcol" title="'+esc(t.time)+' · '+esc(t.model)+' · in '+t.input+' / out '+t.output+'">'+(cp?'<div style="position:absolute;top:-10px;color:var(--red)">✂</div>':'')+'<div style="display:flex;flex-direction:column;justify-content:flex-end;height:110px;width:100%"><div style="height:'+oh+'px;background:#10b981"></div><div style="height:'+ih+'px;background:#3b82f6"></div></div></div>';}).join('')+'</div></div>'+
+      '<div class="card"><h2>Step brief <span class="hint">最近 12 轮</span></h2><div class="entries">'+turns.slice(-12).reverse().map(t=>'<div class="entry"><span class="t">'+esc(t.time)+' · '+esc(t.model)+'</span><div style="margin-top:3px">'+esc(t.brief||'—')+'</div><div style="color:var(--muted);margin-top:2px">In '+fmt(t.input)+' · Out '+fmt(t.output)+' · cached '+fmt(t.cached)+' · reasoning '+fmt(t.reasoning)+'</div></div>').join('')+'</div></div>';
+  }else th='<div class="card"><div class="empty">该会话没有逐轮 usage 记录。</div></div>';
+  if(compacts.length)th+='<div class="card"><h2>压缩事件</h2><div class="entries">'+compacts.slice().reverse().map(x=>'<div class="entry"><span class="t">'+esc(x.time)+'</span>✂ <b>'+esc(x.compact_type||'compact')+'</b> · '+esc(x.trigger||'—')+' · 压缩时上下文 '+fmt(x.context_tokens)+' tok</div>').join('')+'</div></div>';
+  document.getElementById('sec-trend').innerHTML=th;
+
+  document.getElementById('sec-compose').innerHTML='<div class="card"><h2>上下文构成 <span class="hint">九类 · 按内容长度分摊估算 · 总量真实</span></h2><div class="stack">'+COMP.map(x=>'<i style="width:'+((c[x[0]]||0)/tot*100)+'%;background:'+x[2]+'" title="'+x[1]+' '+fmt(c[x[0]]||0)+'"></i>').join('')+'</div><div class="legend">'+COMP.map(x=>'<span><b style="background:'+x[2]+'"></b>'+x[1]+' '+pctf((c[x[0]]||0)/tot*100)+((c[x[0]]||0)===0?zeroNote(x[0]):'')+'</span>').join('')+'</div><div class="foot">系统提示词与工具定义宿主未落盘，故为 0；「其他开销」本地无独立可归因记录，同样为 0。其余各类为按消息内容长度占比的分摊估算，非逐元素精确计价。</div></div>'+
+    '<div class="card"><h2>活动与响应 <span class="hint">真实事件计数 · 非模型计时</span></h2><div class="legend"><span>模型往返 / 生成 '+comma((d.activity||{}).roundtrip)+' 次</span><span>工具执行 '+comma((d.activity||{}).tool_exec)+' 次</span></div><div class="foot">本地只有事件时间戳，没有内容块级计时，无法给出 dsh 那种精确耗时；这里统计确实发生的「调用→结果」「结果→下一轮」事件对次数。</div></div>';
+
+  document.getElementById('sec-files').innerHTML='<div class="card"><h2>File Activity <span class="hint">'+(s._files||[]).length+' 条</span></h2><div class="entries">'+((s._files||[]).length?(s._files||[]).slice().reverse().map(f=>'<div class="entry"><span class="t">'+esc(f.time)+'</span><code>'+esc(f.detail||f.type)+'</code></div>').join(''):'<div class="empty">无文件活动记录</div>')+'</div></div>';
+  document.getElementById('sec-cmds').innerHTML='<div class="card"><h2>命令活动 <span class="hint">'+(s._commands||[]).length+' 条</span></h2><div class="entries">'+((s._commands||[]).length?(s._commands||[]).slice().reverse().map(x=>'<div class="entry"><span class="t">'+esc(x.time)+'</span><code>'+esc(x.detail||x.type)+'</code></div>').join(''):'<div class="empty">无命令记录</div>')+'</div></div>';
+  const evs=[...(s._model_events||[]).map(e=>({time:e.time,text:'模型切换：'+esc(e.old_model)+' → '+esc(e.new_model)})),...(s._interruptions||[]).map(i=>({time:'',text:'轮次中断：'+esc(i.reason)})),...(d.models||[]).map(m=>({time:m.time,text:'逐轮模型：'+esc(m.model)}))];
+  document.getElementById('sec-events').innerHTML='<div class="card"><h2>Context Events</h2>'+(evs.length?'<div class="entries">'+evs.map(e=>'<div class="entry"><span class="t">'+esc(e.time)+'</span>'+e.text+'</div>').join('')+'</div>':'<div class="empty">无模型切换或中断事件</div>')+'<div class="foot">压缩事件见 Token Trend；工具结果剪枝(prune)未落盘。</div></div>';
+  document.getElementById('mask').classList.add('open');document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer(){document.getElementById('mask').classList.remove('open');document.getElementById('drawer').classList.remove('open');}
+document.getElementById('close').onclick=closeDrawer;document.getElementById('mask').onclick=closeDrawer;
+document.getElementById('search').oninput=e=>{keyword=e.target.value;renderCards();};
+document.getElementById('sort').onchange=e=>{sortKey=e.target.value;renderCards();};
+document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');filter=c.dataset.f;renderCards();});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));document.querySelectorAll('.sec').forEach(x=>x.classList.remove('on'));t.classList.add('on');document.getElementById('sec-'+t.dataset.s).classList.add('on');});
+
+async function refresh(manual){
+  const now=Date.now();
+  if(!manual && now-lastFetch<3000)return;  // 前端节流：避免 visibility+focus 连发两次
+  lastFetch=now;
+  // 未连上时先探测（服务可能刚启动，或端口换了）
+  if(!LIVE){
+    const j=await findService();
+    if(!LIVE){setStatus(false);if(manual)toast('未检测到本地服务：请运行启动器后再刷新');return;}
+    if(j){D=j;renderAll();}
+    setStatus(true);
+    if(manual)toast('已连接实时服务');
+    return;
+  }
+  try{
+    const r=await fetch(liveBase+'/api/snapshot?t='+now,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const nd=await r.json();
+    D=nd;renderAll();setStatus(true);
+    if(manual)toast('已刷新到最新数据');
+  }catch(e){
+    // 已连上但拉取失败（服务可能重启换端口）：清空连接，下次重新探测
+    LIVE=false;liveBase='';setStatus(false);
+    if(manual)toast('刷新失败：'+e.message);
+  }
+}
+document.getElementById('refreshBtn').onclick=()=>refresh(true);
+
+function renderAll(){
+  renderTop();renderHeat();renderCards();
+  document.getElementById('foot').innerHTML='来源：'+esc(D.db_path||'')+' · context-insight 插件生成 · '+(LIVE?'本地实时服务（'+esc(liveBase||'')+'）':'单文件离线快照')+' · '+esc(D.generated||'');
+}
+renderAll();setStatus(false);
+// 无论 file:// 还是 http://，打开页面都先探测服务；探测到就立刻拉实时数据。
+refresh(false);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(false);});
+window.addEventListener('focus',()=>refresh(false));
+</script>
+</body>
+</html>

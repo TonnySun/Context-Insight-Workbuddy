@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Context Insight · 上架与分发指南</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--line:#e5e7eb;--text:#1f2937;--muted:#6b7280;--sub:#9ca3af;--blue:#2563eb;--green:#16a34a;--amber:#f59e0b;--red:#dc2626;--violet:#7c3aed}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.7}
+header{background:linear-gradient(120deg,#7c3aed,#2563eb);color:#fff;padding:26px 32px}
+header h1{margin:0 0 6px;font-size:24px}
+header p{margin:0;opacity:.9;font-size:13px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 20px 70px}
+.banner{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:14px 18px;margin-bottom:22px;color:#065f46}
+.banner b{font-size:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:18px;box-shadow:0 1px 3px rgba(0,0,0,.03)}
+.card h2{margin:0 0 14px;font-size:18px;display:flex;align-items:center;gap:9px}
+.num{display:inline-flex;width:26px;height:26px;border-radius:8px;background:var(--violet);color:#fff;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.card h3{margin:18px 0 8px;font-size:15px;color:var(--violet)}
+.url{display:inline-block;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;border-radius:6px;padding:3px 10px;font-family:Consolas,monospace;font-size:12.5px;text-decoration:none}
+.url:hover{background:#dbeafe}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:#f9fafb;font-weight:600;color:var(--muted)}
+code{background:#f3f4f6;border-radius:4px;padding:1px 6px;font-family:Consolas,monospace;font-size:12.5px;color:#b91c1c}
+pre{background:#1f2937;color:#e5e7eb;border-radius:8px;padding:14px 16px;overflow-x:auto;font-size:12.5px;line-height:1.6}
+pre code{background:none;color:inherit;padding:0}
+ol,ul{padding-left:22px;margin:8px 0}
+li{margin:5px 0}
+.tag{display:inline-block;border-radius:20px;padding:2px 10px;font-size:11.5px;font-weight:600;margin-right:6px}
+.t-ok{background:#ecfdf5;color:#047857}.t-warn{background:#fffbeb;color:#b45309}.t-no{background:#fef2f2;color:#b91c1c}.t-info{background:#eff6ff;color:#1d4ed8}
+.step{display:flex;gap:12px;margin:12px 0;align-items:flex-start}
+.step .n{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.step .t{flex:1}
+.note{background:#fffbeb;border-left:4px solid var(--amber);border-radius:6px;padding:10px 14px;margin:10px 0;font-size:13px;color:#92400e}
+.danger{background:#fef2f2;border-left:4px solid var(--red);border-radius:6px;padding:10px 14px;margin:10px 0;font-size:13px;color:#991b1b}
+.okbox{background:#ecfdf5;border-left:4px solid var(--green);border-radius:6px;padding:10px 14px;margin:10px 0;font-size:13px;color:#065f46}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pill{display:inline-block;background:#f3f4f6;border-radius:6px;padding:2px 8px;font-size:12px;color:var(--muted);margin:2px}
+.foot{text-align:center;color:var(--sub);font-size:12px;margin-top:30px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Context Insight · 上架与分发指南</h1>
+  <p>v1.1.0 &nbsp;·&nbsp; 作者：德哥聊AI &nbsp;·&nbsp; 一份文档讲清：能不能上架、去哪上架、怎么上架、zip 发给别人怎么装 &nbsp;·&nbsp; 生成于 2026-12-01</p>
+</header>
+<div class="wrap">
+
+  <div class="banner">
+    <b>结论：可以上架。</b> 技能包已通过本地校验、打包校验、全新安装目录端到端实测、独立黑盒复核（修复全部发现的问题后）。两个平台都能发布，但都有需你本人完成的步骤（实名认证 / PAT），我无法代劳——下面逐步写明。
+  </div>
+
+  <!-- 1 -->
+  <div class="card">
+    <h2><span class="num">1</span>上架前自检：这些都已就绪</h2>
+    <table>
+      <tr><th>检查项</th><th>状态</th><th>说明</th></tr>
+      <tr><td>技能说明书 SKILL.md</td><td><span class="tag t-ok">齐全</span></td><td>能力、数据源、口径边界、Quick Start、打开/关闭流程、FAQ、Resources；frontmatter 8 个上架字段齐全</td></tr>
+      <tr><td>触发词覆盖</td><td><span class="tag t-ok">齐全</span></td><td>description 含「打开看板 / 关闭看板 / 用量看板」等，别人说这些话能触发</td></tr>
+      <tr><td>标准包</td><td><span class="tag t-ok">36.9 KB</span></td><td><code>context-insight.zip</code>，5 文件，<3MB，无个人信息，纯标准库</td></tr>
+      <tr><td>分发包</td><td><span class="tag t-ok">36.8 KB</span></td><td><code>context-insight-免解压版.zip</code>，SKILL.md 在根目录，拖拽导入兼容性最强</td></tr>
+      <tr><td>头像</td><td><span class="tag t-ok">已生成</span></td><td><code>context-insight-avatar.png</code> 512×512，4.7 KB</td></tr>
+      <tr><td>市场文案 / 提审清单</td><td><span class="tag t-ok">已备</span></td><td><code>提审清单_Context-Insight.md</code>（本指南的文字版）</td></tr>
+      <tr><td>端到端实测</td><td><span class="tag t-ok">PASS</span></td><td>全新目录启动服务→采集 40 会话→浏览器实时显示；CORS 收紧后仍正常</td></tr>
+    </table>
+  </div>
+
+  <!-- 2 -->
+  <div class="card">
+    <h2><span class="num">2</span>平台一：WorkBuddy 技能市场 / SkillHub</h2>
+    <div class="note">WorkBuddy 内置技能市场与 SkillHub（<a class="url" href="https://www.skillhub.cn/">skillhub.cn</a>）同源。个人发布需实名认证（腾讯云人脸核身），上线前过三线安全审核。</div>
+
+    <h3>两个上架地址（都真实可用）</h3>
+    <table>
+      <tr><th>平台</th><th>地址</th><th>说明</th></tr>
+      <tr><td>WorkBuddy 开放平台</td><td><a class="url" href="https://www.workbuddy.cn/open">https://www.workbuddy.cn/open</a></td><td>发布管理 → 技能 → 创建 → 上传 zip；审核通过后需手动点「发布」</td></tr>
+      <tr><td>SkillHub 发布页</td><td><a class="url" href="https://www.skillhub.cn/dashboard/publish">https://www.skillhub.cn/dashboard/publish</a></td><td>个人发布入口；支持网页 / CLI / Agent 三种发布方式</td></tr>
+    </table>
+
+    <h3>操作步骤（照着做）</h3>
+    <div class="step"><div class="n">1</div><div class="t"><b>实名认证</b>：登录开放平台 / SkillHub，完成个人实名（人脸核身）。不完成发布入口不解锁。</div></div>
+    <div class="step"><div class="n">2</div><div class="t"><b>补开发者资料</b>：头像 512×512、昵称全平台唯一、简介、联系方式——缺任一项发布管理不开放。</div></div>
+    <div class="step"><div class="n">3</div><div class="t"><b>创建技能并上传</b>：进入「发布管理 → 技能 → 创建」，上传 <code>context-insight-免解压版.zip</code>（市场提审也可用标准包，二选一，见第 4 节）。</div></div>
+    <div class="step"><div class="n">4</div><div class="t"><b>填平台字段</b>：展示分类选「效率工具 / 开发者工具」；头像传 <code>context-insight-avatar.png</code>；名称、描述 frontmatter 会自动读取。</div></div>
+    <div class="step"><div class="n">5</div><div class="t"><b>提交审核</b>：安全扫描 + AI 审核 + 人工抽检，官方 7 个工作日内（实测有隔夜通过）。<b>审核期间不要改文件重传</b>。</div></div>
+    <div class="step"><div class="n">6</div><div class="t"><b>手动发布</b>：审核通过后状态为「待发布」，需你点「发布」才公开。</div></div>
+
+    <div class="note"><b>收费提醒</b>：付费方式一旦确定不可改，免费不能直接转付费。建议先免费上架跑量。</div>
+
+    <h3>审核不通过？最可能的原因与修复</h3>
+    <div class="danger">
+      <b>首要嫌疑：包里有可执行脚本 <code>.bat</code>。</b> 你之前提交的版本含 <code>启动看板.bat</code>。查证到的 SkillHub 发布规范明确「禁止 .bat 文件：可执行脚本会被拒绝，需改名为 .txt」；腾讯云官方也证实 SkillHub 三线安全审核会重点查「命令执行风险」。这类脚本触发安全审核拒收的概率很高。
+    </div>
+    <div class="okbox">
+      <b>已修复：现用包已彻底移除 .bat。</b> 换成跨平台纯源码脚本 <code>scripts/start_server.py</code>（.py 可读源码，审核通常接受），功能完全等价——仍会自动探测服务、未启动则拉起、打开浏览器。当前 <code>context-insight.zip</code> 与免解压版均已无 .bat、无个人信息、含启动器、触发词齐全。<b>请用这个新包重新提交。</b>
+    </div>
+    <p><b>其它可能原因（需你提供审核反馈原文才能确诊）：</b></p>
+    <ul>
+      <li><b>frontmatter 字段不符</b>：第三方发布工作流称 SkillHub 要求 <code>slug</code>/<code>displayName</code>，而本包用 WorkBuddy 标准的 <code>name</code>/<code>display_name</code>。因权威度不足，我没有盲目改动以免破坏 WorkBuddy 兼容——<b>若重提报字段错，按平台报错补对应字段即可</b>。</li>
+      <li><b>zip 结构</b>：提审用带一层 <code>context-insight/</code> 的标准包；若平台要求 SKILL.md 在根目录，改用免解压版。</li>
+      <li><b>命令执行 / 网络请求</b>：脚本确实会启动本地服务、绑 127.0.0.1。这是本技能的核心功能，已在 SKILL.md 如实说明；若被判风险，可在提交说明里强调「仅本机回环、只读本地数据、不联网外传」。</li>
+    </ul>
+    <div class="note"><b>需要你配合</b>：把审核不通过的<b>平台名 + 反馈理由原文</b>发我，我就能精确定位是哪一条，而不是靠概率猜。</div>
+
+    <h3>可直接复制的市场文案</h3>
+    <p><b>一句话介绍</b>：把 WorkBuddy 的 Token 消耗、上下文占用和会话活动做成可视化看板，多种排序一眼看透用量分布。</p>
+    <p><b>示例提问</b>：<span class="pill">打开看板</span><span class="pill">哪个会话最烧 Token</span><span class="pill">生成用量看板</span><span class="pill">上下文被什么占用</span></p>
+  </div>
+
+  <!-- 3 -->
+  <div class="card">
+    <h2><span class="num">3</span>平台二：GitHub 公开仓库</h2>
+    <div class="danger"><b>关键事实：WorkBuddy 内置 GitHub 连接器无法建仓。</b> 我实测 <code>create_repository</code> 返回 <code>403 Resource not accessible by integration</code>。这是 GitHub App 集成身份的只读限制，<b>重连也没用，你无法在这个 connector 上加权限</b>。</div>
+
+    <h3>唯一可行通道：你的 classic PAT + 本地 git</h3>
+    <div class="step"><div class="n">1</div><div class="t">打开 <a class="url" href="https://github.com/settings/tokens">https://github.com/settings/tokens</a> → Generate new token (classic)。</div></div>
+    <div class="step"><div class="n">2</div><div class="t">Note 填 <code>workbuddy-context-insight-publish</code>；Expiration 选 30 天；勾选 <code>repo</code> 权限组。</div></div>
+    <div class="step"><div class="n">3</div><div class="t">复制 token（只显示一次），把 token 发给我，或自己设环境变量后在 <code>context-insight-repo/</code> 执行：</div></div>
+    <pre><code>PowerShell:
+$env:GH_TOKEN="ghp_你的token"
+python 上传GitHub.py</code></pre>
+    <div class="okbox">脚本自动：验 token → 建公开仓库 <code>Context-Insight-Workbuddy</code> → git init/commit → 一次性推送（token 不写进任何文件）→ 核验。完成后可到 GitHub 后台删除该 PAT。</div>
+    <p>目标仓库地址（推送后生效）：<a class="url" href="https://github.com/TonnySun/Context-Insight-Workbuddy">https://github.com/TonnySun/Context-Insight-Workbuddy</a></p>
+  </div>
+
+  <!-- 4 -->
+  <div class="card">
+    <h2><span class="num">4</span>zip 发给别人：他怎么装？</h2>
+    <div class="okbox"><b>可以，你说的「拖入添加技能对话框」是真实存在的。</b> WorkBuddy 技能面板的「导入技能」对话框明确写着「拖拽文件或点击上传」，文件要求是「文件夹或者 .zip 需要包含 SKILL.md 文件」。</div>
+
+    <h3>别人的操作步骤（截图式指引）</h3>
+    <div class="step"><div class="n">1</div><div class="t">左侧栏点「专家·技能·连接器」→ 进入「技能」页。</div></div>
+    <div class="step"><div class="n">2</div><div class="t">点右上角「+ 添加」→ 选「导入技能 / 上传技能」。</div></div>
+    <div class="step"><div class="n">3</div><div class="t">把 <code>context-insight-免解压版.zip</code> <b>拖进对话框</b>（或点「选择 ZIP 文件」选中它）。</div></div>
+    <div class="step"><div class="n">4</div><div class="t">系统自动安装并启用（对话框默认勾「非高风险自动安装」）。装完在「我安装的」列表能看到 context-insight。</div></div>
+    <div class="step"><div class="n">5</div><div class="t">验证：新开一段对话，说一句「打开看板」——服务会自动探测、未启动则拉起，并在结果区打开实时看板。</div></div>
+
+    <h3>两个 zip 包怎么选（重要）</h3>
+    <table>
+      <tr><th>包</th><th>结构</th><th>给谁 / 用在哪</th></tr>
+      <tr><td><code>context-insight.zip</code></td><td>带一层 <code>context-insight/</code> 文件夹（标准 Skill 包结构）</td><td>市场提审；或你自己本地管理</td></tr>
+      <tr><td><code>context-insight-免解压版.zip</code></td><td>SKILL.md 直接在 zip 根目录</td><td><b>发给别人拖拽导入用</b>——避开了"多套一层文件夹识别不到"的风险，兼容性最强</td></tr>
+    </table>
+    <div class="note"><b>为什么发免解压版？</b> 第三方教程明确警告 zip 多套一层文件夹会导致识别不到技能描述。WorkBuddy 对话框写的是"包含 SKILL.md"（措辞允许子目录），但为了 100% 稳妥，发给别人时用根目录版。两个包内容完全一致，只是封装层级不同。</div>
+
+    <h3>如果对方导入失败，兜底手动安装</h3>
+    <ol>
+      <li>解压 zip，把含 <code>SKILL.md</code> 的那一层文件夹复制到：<br>Windows <code>C:\Users\你的用户名\.workbuddy\skills\context-insight\</code><br>macOS/Linux <code>~/.workbuddy/skills/context-insight/</code></li>
+      <li>确认目录里能看到 <code>SKILL.md</code>（别把文件散着放、别多套一层）。</li>
+      <li>重启 WorkBuddy 或新开对话，说「打开看板」验证。</li>
+    </ol>
+  </div>
+
+  <!-- 5 -->
+  <div class="card">
+    <h2><span class="num">5</span>能力边界（如实告知别人，避免争议）</h2>
+    <ul>
+      <li><b>只在 WorkBuddy 环境有意义</b>：读的是 WorkBuddy 自身落盘的上下文数据（换宿主需改采集器）。</li>
+      <li><b>不依赖具体模型 / 不联网</b>：纯 Python 标准库，无 API Key；DSH、千问等均非依赖。</li>
+      <li><b>入口限制</b>：WorkBuddy 侧边栏无自定义按钮位，无法做到"点侧边栏图标打开"；入口走结果区网页页签 / 启动器 / 开始菜单。</li>
+      <li><b>数据口径</b>：精确逐元素上下文计价、真实费用、内容块级耗时宿主未落盘，已如实标注不可得；九类构成为估算。</li>
+      <li><b>"打开看板"首次触发</b>：依赖宿主从 description 选中技能——触发词已齐全，但真机首次触发建议实测一次确认。</li>
+    </ul>
+  </div>
+
+  <div class="foot">Context Insight v1.1.0 · 上架与分发指南 · 所有地址与流程均基于 2026-12-01 实际查证</div>
+</div>
+</body>
+</html>
