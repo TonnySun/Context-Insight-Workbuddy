@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""把本目录推送为 GitHub 公开仓库。token 只从环境变量读取，不写入任何文件、不回显。
+"""把本目录推送为 GitHub 公开仓库。token 不写入仓库、不回显。
 
-用法（先生成 classic PAT 并勾选 repo 权限）：
-  Windows PowerShell:  $env:GH_TOKEN="ghp_xxx"; python 上传GitHub.py
-  Git Bash:            GH_TOKEN=ghp_xxx python 上传GitHub.py
+token 来源优先级：
+  1) 仓库外的 .workbuddy/github_cred.json（本机已保存的凭据文件）
+  2) 环境变量 GH_TOKEN（发给别人时走这条，文件不存在则自动回退）
+
+用法：
+  python 上传GitHub.py
+  GH_TOKEN=ghp_xxx python 上传GitHub.py   # 换账号或本机没有凭据文件时
 
 脚本会：验 token -> 建公开仓库(已存在则跳过) -> git init/add/commit ->
         用一次性内联 URL 推送(带 --force 仅首次建仓) -> 核验远程分支 -> 清除痕迹。
@@ -47,11 +51,29 @@ def api(method, path, token, payload=None):
         return e.code, body
 
 
+def load_token():
+    """优先读仓库外的凭据文件，失败再回退环境变量。绝不把 token 写入仓库。"""
+    cred = os.path.normpath(os.path.join(
+        os.path.dirname(HERE), ".workbuddy", "github_cred.json"))
+    if os.path.isfile(cred):
+        try:
+            with open(cred, encoding="utf-8") as f:
+                obj = json.load(f)
+            t = str(obj.get("token") or "").strip()
+            if t:
+                return t, "凭据文件 .workbuddy/github_cred.json"
+        except Exception:
+            pass
+    return os.environ.get("GH_TOKEN", "").strip(), "环境变量 GH_TOKEN"
+
+
 def main():
-    token = os.environ.get("GH_TOKEN", "").strip()
+    token, source = load_token()
     if not token:
-        print("错误：未设置 GH_TOKEN。请先生成 classic PAT（勾选 repo），再设置环境变量后重试。")
+        print("错误：未找到凭据。请在仓库外的 .workbuddy/github_cred.json 保存 classic PAT，"
+              "或设置环境变量 GH_TOKEN 后重试。")
         sys.exit(1)
+    print("token 来源：", source)
 
     # 1. 验 token
     code, me = api("GET", "/user", token)
