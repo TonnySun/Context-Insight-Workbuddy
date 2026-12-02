@@ -1,4 +1,4 @@
-# Context Insight v1.1.0 · 上架操作手册
+# Context Insight v1.1.1 · 上架操作手册
 
 两个目标：**WorkBuddy 技能市场** + **GitHub 公开仓库**。本文件是操作清单，`context-insight.zip` 与 `context-insight-repo/` 均已备好。
 
@@ -14,7 +14,7 @@
 | `提审清单_Context-Insight.md`（本文件） | **上架操作手册**：平台字段、文案、GitHub 步骤。 |
 | `context-insight-repo/README.md` | GitHub 仓库首页展示文档。 |
 
-`SKILL.md` frontmatter 已含上架必需字段：`name` / `version: 1.1.0` / `author: 德哥聊AI` / `display_name` / `display_name_en` / `description` / `description_zh` / `description_en`。
+`SKILL.md` frontmatter 已含上架必需字段：`name` / `version: 1.1.1` / `author: 德哥聊AI` / `display_name` / `display_name_en` / `description` / `description_zh` / `description_en`。
 
 ---
 
@@ -29,7 +29,7 @@
 | 字段 | 值 | 状态 |
 |---|---|---|
 | name | `context-insight` | ✅ kebab-case |
-| version | `1.1.0` | ✅ SemVer 三段式 |
+| version | `1.1.1` | ✅ SemVer 三段式 |
 | author | 德哥聊AI | ✅ |
 | display_name | Context Insight · WorkBuddy 上下文洞察 | ✅ |
 | display_name_en | Context Insight - WorkBuddy Context Observer | ✅ |
@@ -55,7 +55,9 @@
 Context Insight 读取你本机 WorkBuddy 的逐轮用量记录，生成可视化看板：
 - 累计 Token、逐轮请求、压缩事件等核心指标
 - 九类上下文构成、项目 / 技能 / 工具 / 命令排行
-- 卡片式会话列表，支持搜索、筛选、四种排序
+- DSH 式主界面：六宫格 KPI、日期范围切换、活跃度热力图、Token 统计、真实事件计数、四个排行
+- 卡片式会话列表：搜索会话 / 分组、归档筛选、最近更新 / Token 总用量 / 当前上下文排序、按分组展示
+- 点击会话卡片进入详情页：上下文统计、时间线、命令执行、Agent 编队
 - 离线单文件快照，或本机实时服务（打开 / 切回自动刷新）
 
 严格区分真实数据与估算：数字来自本地逐轮存档；系统提示词、工具定义等宿主未落盘项如实标注；费用、精确耗时等做不到的指标不编造。
@@ -97,7 +99,7 @@ Context Insight 读取你本机 WorkBuddy 的逐轮用量记录，生成可视�
 ```powershell
 git init
 git add -A
-git commit -m "Release v1.1.0"
+git commit -m "Release v1.1.1"
 git remote add origin https://github.com/TonnySun/Context-Insight-Workbuddy.git
 git branch -M main
 git push -u origin main
