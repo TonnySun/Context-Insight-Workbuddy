@@ -36,7 +36,8 @@ agent_created: true
 | 上下文占用 used/size | `workbuddy.db` → `session_usage` | 每会话**最后一次快照**，非累计消耗 |
 | 会话积分 | `session_usage.credit_json` | 逐次请求的积分数（部分模型不记），用于会话卡片/详情 |
 | **逐日账单** | 逐轮存档 `providerData.rawUsage.credit` + 事件 `timestamp` | **逐轮真实积分/token，按事件真实时间归日**；用于区间用量与每日账单。注意 `render.py` 旧的 daily 按会话 updated 日整笔归因，口径不准，不用于账单 |
-| 会话元数据 | `workbuddy.db` → `sessions` | 标题/模型/分组（`group_title`，为空归入默认分组）/时间/模式 |
+| 会话元数据 | `workbuddy.db` → `sessions` | 标题/模型/时间/模式；**只取当前账号会话** |
+| **分组（真实空间）** | `sessions.space_id → spaces.name` | WorkBuddy 界面分组就是空间；`group_id/group_title` 宿主目前全空，不作为来源；无空间归入「默认分组」 |
 | 文件与命令事件 | `~/.workbuddy/audit-log/*.jsonl` | 事件级（file-safety / command-safety） |
 | 模型切换事件 | `~/.workbuddy/diagnostics/*.jsonl` + 逐轮存档 | 事件级 |
 | 轮次中断 | `session_turn_interruptions` | 事件级 |
@@ -165,7 +166,7 @@ python "$SKILL_DIR/scripts/render.py" --serve --port 8765
 
 **会话区（卡片式，非表格）**
 - 右上角：搜索框「搜索会话 / 分组…」+ 归档下拉（全部会话（显示已归档）/ 隐藏已归档 / 仅显示已归档）+ 排序切换（最近更新 / Token 总用量 / 当前上下文）
-- 会话列表下方按**分组**展示 chips：取会话真实 `group_title`，无分组统一归入「默认分组」；归档状态保存在浏览器 localStorage
+- 会话列表下方按**分组**展示 chips：采集时按 `sessions.space_id → spaces.name` 取当前账号的真实空间名，无空间归入「默认分组」；只显示当前账号会话（本地库可能混入其他账号数据）；归档状态保存在浏览器 localStorage
 - 每张卡片：标题、分组标签、更新时间、活跃/归档标记、上下文占用率环、累计 Token（M 单位）、轮次、真实积分、最后一句消息摘要
 - 点击卡片进入会话详情；卡片上的「归档 / 取消归档」按钮会立即影响上面的归档筛选
 
