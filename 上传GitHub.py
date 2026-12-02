@@ -22,7 +22,7 @@ import urllib.error
 
 REPO = "Context-Insight-Workbuddy"
 OWNER = "TonnySun"
-DESC = "Context Insight - WorkBuddy context & token usage observability skill (v1.1.1)"
+DESC = "Context Insight - WorkBuddy context & token usage observability skill (v1.1.2)"
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -107,7 +107,7 @@ def main():
         if r.returncode != 0:
             print("git 步骤失败：", cmd, r.stderr)
             sys.exit(1)
-    r = run(["git", "commit", "-m", "Release v1.1.1: WorkBuddy context-insight skill"])
+    r = run(["git", "commit", "-m", "Release v1.1.2: WorkBuddy context-insight skill"])
     if r.returncode != 0 and "nothing to commit" not in (r.stdout + r.stderr):
         print("commit 失败：", r.stderr)
         sys.exit(1)
