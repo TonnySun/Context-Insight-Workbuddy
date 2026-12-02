@@ -1,6 +1,6 @@
 ---
 name: context-insight
-version: 1.1.0
+version: 1.1.1
 author: 德哥聊AI
 display_name: Context Insight · WorkBuddy 上下文洞察
 display_name_en: Context Insight - WorkBuddy Context Observer
@@ -21,7 +21,7 @@ agent_created: true
 | 模式 | 命令 | 特点 |
 |---|---|---|
 | **离线快照** | `collect.py` + `render.py --data --out` | 单文件 HTML，数据内嵌，不联网、不依赖 CDN；双击可看，但数据不自动更新 |
-| **实时服务** | `render.py --serve --port 8765` | 绑定 `127.0.0.1`，浏览器访问 `http://127.0.0.1:8765`；首次加载 / 切回页面 / 手动刷新现场重采，10 秒去重缓存 |
+| **实时服务** | `render.py --serve --port 8765` | 绑定 `127.0.0.1`，浏览器访问 `http://127.0.0.1:8765`；首次加载 / 切回页面 / 10 秒自动 / 手动刷新现场重采；按 jsonl 文件指纹（mtime+size）只重读变化的会话，其余复用缓存 |
 
 ## 能力边界（务必先读，避免误导用户）
 
@@ -32,9 +32,10 @@ agent_created: true
 | **逐轮 token usage** | `~/.workbuddy/projects/**/*.jsonl` | **逐轮真实记录**：input/output/total + cached/reasoning 拆分 + 模型 + 抬头文本 |
 | **轮次/步数/技能/工具/命令/真实事件计数/最后消息** | 同上（`conversationRequestId`、`function_call.name`、`arguments`、`timestamp`、消息 `content`） | 事件级，用于九类构成、四个排行、卡片 |
 | **压缩事件** | 同上（providerData.compactionId） | 事件级：类型/触发/压缩时上下文 token |
+| **Agent 编队** | 同上（`function_call name='Agent'` 的 arguments + `function_call_result.name='Agent'` 的 output.text） | 调用级：name/subagent_type/description/prompt + 完成摘要；只画一层主会话→子 Agent |
 | 上下文占用 used/size | `workbuddy.db` → `session_usage` | 每会话**最后一次快照**，非累计消耗 |
 | 积分记录 | `session_usage.credit_json` | 逐次请求的积分数（部分模型不记） |
-| 会话元数据 | `workbuddy.db` → `sessions` | 标题/模型/工作区/时间/模式 |
+| 会话元数据 | `workbuddy.db` → `sessions` | 标题/模型/分组（`group_title`，为空归入默认分组）/时间/模式 |
 | 文件与命令事件 | `~/.workbuddy/audit-log/*.jsonl` | 事件级（file-safety / command-safety） |
 | 模型切换事件 | `~/.workbuddy/diagnostics/*.jsonl` + 逐轮存档 | 事件级 |
 | 轮次中断 | `session_turn_interruptions` | 事件级 |
@@ -112,7 +113,9 @@ python "$SKILL_DIR\scripts\render.py" --data $DATA --out "<工作区>\Context-In
 python "$SKILL_DIR/scripts/render.py" --serve --port 8765
 ```
 
-然后浏览器打开 `http://127.0.0.1:8765`。服务只绑回环地址，不对外暴露。页面在首次加载、`visibilitychange`（切回标签页）、`window.focus`、手动点「↻ 刷新」时请求 `/api/snapshot` 现场重采；服务端 10 秒内复用缓存，前端 3 秒内去重，避免频繁扫盘。Ctrl+C 停止服务。
+然后浏览器打开 `http://127.0.0.1:8765`。服务只绑回环地址，不对外暴露。页面在首次加载、`visibilitychange`（切回标签页）、`window.focus`、**10 秒自动轮询**（顶部可开关，页面在后台时暂停）、手动点「↻ 刷新」时请求 `/api/snapshot` 现场重采；服务端 10 秒缓存，前端切回 3 秒去重，避免频繁请求。
+
+**局部采集**：每个会话一个独立 jsonl（`~/.workbuddy/projects/**/*.jsonl`）。实时服务按 `(mtime_ns, size)` 文件指纹判定变化——只重读变化的会话文件，未变化的复用上次解析结果；`sessions.status='working'` 的活跃会话会随写入被检测并重读。看板顶部「采集状态」条显示真实统计（N 个重读 / M 个复用）。注意：KPI / 排行 / 热力图是跨会话聚合，只要有会话变化就要整体重算，因此是「局部采集 + 整体重算」，省的是最耗时的文件解析（避免每次全量扫 100+ 文件含几十 MB 大文件）。口径与全量采集逐会话一致（已验证）。Ctrl+C 停止服务。
 
 **端口占用**：若默认端口 8765 已被占用，服务会自动顺延到下一个空闲端口（最多试 20 个），并把实际地址写到系统临时目录的 `context-insight-service-url.txt`（`tempfile.gettempdir()`，跨用户隔离、可写）、同时打印到 stderr。看板页面会自动探测 8765–8794 端口段找到实际服务，无需读该文件或写死端口；该文件仅供人工/脚本参考，服务正常停止时自动删除（被强杀可能残留，读取前需校验地址可用）。
 
@@ -141,32 +144,34 @@ python "$SKILL_DIR/scripts/render.py" --serve --port 8765
 ### Step 3: 展示与解读
 
 离线快照用 `present_files` 打开；实时服务给出 `http://127.0.0.1:8765` 地址。简要说明：
-- 跨会话仪表盘：KPI、Token 构成环、**活动与响应真实事件计数**、四个排行卡、活跃热力图、卡片式会话列表
-- 点任一会话卡片 → 打开 Context 面板：Stats / Token Trend / 上下文构成 / File Activity / 命令活动 / Events
-- 关键口径：累计 Token 来自逐轮真实 usage；`session_usage.used/size` 只是最后快照，仅用于占用率环；积分非账单，费用不可得；耗时统计已移除
+- DSH 式主界面：六宫格 KPI、区间用量趋势、活跃度热力图、Token 统计、真实事件计数替代视图、四个排行卡、卡片式会话列表；Token 统一用 M 单位
+- 点击会话卡片进入详情页：上下文统计 / Token 统计 / 上下文时间线 / 上下文窗口 / 用量明细 / 上下文文件 / 命令执行 / Agent 编队，分区块可展开
+- 右上角可切日期范围；会话区可搜索会话/分组、归档筛选和三种排序
+- 关键口径：累计 Token 来自逐轮真实 usage；`session_usage.used/size` 只是最后快照；费用、内容块级耗时、系统提示词/工具 schema、逐文件 token 清单均无真实字段，如实标注不可得
 
 ## 看板包含的能力
 
-**顶部统计区**
-- KPI 带（4 项）：会话、累计请求 Token、逐轮请求、压缩事件，每项带真实口径副标题
-- **Token 构成环**：九类构成（系统提示词/工具定义/用户消息/注入内容/技能注入/工具调用/模型回复/模型思考/其他开销），每类给占比与 token 数，0 值区分「未落盘 / 无独立记录 / 本次无数据」
-- **活动与响应**（4 项真实事件计数）：模型往返/生成、工具执行、工具步数、逐轮请求；**不是模型计时**
+**主界面顶部**
+- 右上角日期范围：自定义起止日期 + 「今天 / 近 7 天 / 近 30 天」，切换后所有区块和会话列表同步刷新
+- 六宫格 KPI：全部会话（含归档数）、Token 消耗（M 单位）、预估费用（—）、缓存命中、工具调用、活跃时长（不可得，改真实事件计数）
+- 区间用量趋势：Token 柱状 + 逐轮请求折线；活跃度热力图支持按日筛选与「会话 / Token 消耗」切换
+- **Token 统计环**：九类构成，总量真实、分项按内容长度分摊估算；系统提示词/工具定义未落盘，其他无独立记录
+- **耗时统计替代视图**：本地无内容块级计时，改为模型往返 / 工具执行 / 压缩事件 / 工具步数真实事件计数
 - **四个排行卡**：项目分布（按累计 token）、技能加载、工具调用、命令执行
-- 近 8 周 Token 活跃热力图（完整 56 格日历条）
-- 顶部「数据口径」默认收起为一行摘要，可点「展开详细说明」查看完整口径
-- 实时状态徽章：🟢 实时连接 / 🟡 连接中 / ⚪ 静态快照；显示数据更新时间与手动刷新按钮
+- 实时状态徽章：🟢 实时连接 / 🟡 连接中 / ⚪ 静态快照；显示数据更新时间、自动刷新开关（10 秒，可关）、手动刷新按钮
+- 采集状态条：局部采集真实统计（N 个文件重读 / M 个复用缓存 / 总数），活跃会话在卡片上标「● 活跃」
 
 **会话区（卡片式，非表格）**
-- 每张卡片：标题、**当前会话标记**、相对时间、模型标签、轮次/步数/日期、带语义标签的上下文占用率环、累计 Token 总用量、预估费用占位、最后一句消息摘要（不显示假精度的缓存/推理/积分/工具次数）
-- 筛选：全部 / 近 7 天 / 近 30 天；搜索标题与工作区
-- 排序：最近更新 / Token 总用量 / 步数 / 当前上下文
+- 右上角：搜索框「搜索会话 / 分组…」+ 归档下拉（全部会话（显示已归档）/ 隐藏已归档 / 仅显示已归档）+ 排序切换（最近更新 / Token 总用量 / 当前上下文）
+- 会话列表下方按**分组**展示 chips：取会话真实 `group_title`，无分组统一归入「默认分组」；归档状态保存在浏览器 localStorage
+- 每张卡片：标题、分组标签、更新时间、活跃/归档标记、上下文占用率环、累计 Token（M 单位）、轮次、最后一句消息摘要
+- 点击卡片进入会话详情；卡片上的「归档 / 取消归档」按钮会立即影响上面的归档筛选
 
-**会话抽屉（点卡片打开）**
-- Stats：轮次/步数/累计 token/输入输出/缓存推理/快照/压缩/积分/工作区，及本会话技能与工具
-- **Token Trend**：逐轮 input/output 堆叠柱，**✂ 压缩事件钉在发生的柱上**，悬停看明细
-- **Step brief**：最近 12 轮抬头文本与每轮 token 拆分
-- **上下文构成**：九类堆叠条（分摊估算）+ 活动与响应真实事件计数（本会话），**无耗时构成**
-- File Activity / 命令活动 / Events（模型切换、中断、逐轮模型序列）
+**会话详情页（点击卡片进入，分区块可展开）**
+- 上下文统计 / Token 统计 / 上下文时间线图 / 上下文窗口（本轮）/ 上下文用量明细
+- 上下文文件：如实说明本地无法提供 DSH 的文件级 token 快照，只展示真实 File Activity 事件
+- 命令执行：真实 command 事件，无伪造耗时
+- Agent 编队：来自 `function_call name='Agent'` 的 arguments 与 `function_call_result` 完成摘要，只画「主会话 → 子 Agent」一层，不虚构嵌套关系
 
 ## 数据口径（必须如实告知用户）
 
