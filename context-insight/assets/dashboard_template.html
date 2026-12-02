@@ -14,6 +14,16 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 .tag{font-size:11px;color:var(--muted);background:#f3f4f6;padding:3px 8px;border-radius:9px}
 .tag.live.on{background:#ecfdf5;color:#047857}
 .tag.live.warn{background:#fffbeb;color:#92400e}
+.tag.active{background:#fef3c7;color:#92400e}
+.autoctl{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:7px;padding:4px 8px;background:#fff;cursor:pointer;user-select:none;white-space:nowrap}
+.autoctl input{width:13px;height:13px;accent-color:var(--blue);margin:0;cursor:pointer}
+.autoctl .cd{color:var(--blue);font-weight:700;font-variant-numeric:tabular-nums;min-width:16px;text-align:right}
+.collectbar{background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:11px;color:var(--muted);margin-bottom:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.collectbar b{color:var(--text);font-weight:600}
+.collectbar .ok{color:var(--green)}
+.collectbar .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green);margin-right:4px}
+.collectbar .pulse{animation:cpulse 1.2s ease-in-out infinite}
+@keyframes cpulse{50%{opacity:.35}}
 .spacer{flex:1}
 .search{border:1px solid var(--line);border-radius:7px;padding:6px 10px;font-size:12px;width:210px;outline:none}
 .search:focus{border-color:var(--blue)}
@@ -117,6 +127,143 @@ td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
 .entry .t{color:var(--muted);font-size:10.5px;margin-right:6px}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;border-radius:9px;padding:11px 18px;font-size:12.5px;z-index:60;display:none;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .toast.on{display:block}
+
+<style id="dshProtoCss">
+.designbar{position:fixed;left:0;right:0;bottom:0;z-index:120;background:#111827;color:#e5e7eb;padding:9px 20px;display:flex;gap:12px;align-items:center;font-size:12px;box-shadow:0 -4px 18px rgba(0,0,0,.18)}
+.designbar b{color:#fff}.designbar .sp{flex:1}.designbar button{border:0;border-radius:7px;background:#2563eb;color:#fff;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer}
+.designbar .msg{display:none;color:#86efac;font-weight:600}
+.dpage{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;overflow:auto}
+.dpage.open{display:block}
+.dtop{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:12px 22px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.dtop .back{border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;font-size:12px;cursor:pointer;color:var(--muted)}
+.dtop .back:hover{border-color:var(--blue);color:var(--blue)}
+.dtop h1{font-size:16px;margin:0;flex:1;min-width:280px;word-break:break-all}
+.dtop .meta{display:flex;gap:7px;flex-wrap:wrap;font-size:11px;color:var(--muted)}
+.dlayout{display:grid;grid-template-columns:196px minmax(0,1fr);gap:16px;max-width:1560px;margin:0 auto;padding:16px 22px 80px}
+.dnav{position:sticky;top:72px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:11px;padding:8px}
+.dnav .ttl{font-size:11px;color:var(--sub);padding:5px 9px 7px}
+.dnavb{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:7px;padding:8px 9px;font-size:12px;color:var(--muted);cursor:pointer}
+.dnavb:hover,.dnavb.on{background:#eff6ff;color:var(--blue);font-weight:600}
+.dmain{min-width:0}
+.dintro{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 15px;margin-bottom:12px;font-size:12px;color:var(--muted);line-height:1.7}
+.dintro b{color:var(--text)}
+.dsec{background:#fff;border:1px solid var(--line);border-radius:11px;margin-bottom:12px;overflow:hidden}
+.dsec-h{padding:10px 14px;background:#f9fafb;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer}
+.dsec-h .num{font-size:10px;color:var(--sub);font-weight:400;margin-left:auto}
+.dsec-h .caret{color:var(--sub);font-size:11px}
+.dsec-b{padding:14px 15px}
+.dkpis{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:11px}
+.dkpi{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff}
+.dkpi .l{font-size:10.5px;color:var(--muted)}.dkpi .v{font-size:17px;font-weight:700;margin-top:3px}.dkpi .s{font-size:9.5px;color:var(--sub)}
+.dtable{width:100%;border-collapse:collapse;font-size:11.5px}
+.dtable th,.dtable td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.dtable th{background:#f9fafb;color:var(--muted);font-weight:600;white-space:nowrap}
+.dtable td code{font-family:Consolas,monospace;font-size:11px;white-space:pre-wrap;word-break:break-all}
+.dnote{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 11px;font-size:11px;color:#1e40af;margin-bottom:10px;line-height:1.7}
+.dnote.warn{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.dnote.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.dstack{display:flex;height:22px;border-radius:6px;overflow:hidden;margin:8px 0}
+.dstack i{height:100%}
+.dchart{width:100%;height:190px;background:linear-gradient(#fff,#fafafa);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.dchart svg{width:100%;height:100%}
+.agentwrap{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding:4px 0}
+.agentmain{flex:0 0 190px;border:1px solid var(--blue);border-radius:10px;padding:11px;background:#eff6ff}
+.agentmain .t{font-size:12px;font-weight:700;color:#1d4ed8}.agentmain .s{font-size:10.5px;color:#1e40af;margin-top:4px}
+.agentline{display:flex;align-items:center;color:var(--sub);font-size:18px;padding-top:34px}
+.agentcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;flex:1}
+.agentcard{border:1px solid var(--line);border-left:3px solid var(--violet);border-radius:9px;padding:9px 11px;cursor:pointer;background:#fff}
+.agentcard:hover{box-shadow:0 2px 9px rgba(0,0,0,.08)}
+.agentcard .n{font-size:12px;font-weight:600;word-break:break-all}.agentcard .d{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.agentcard .m{font-size:9.5px;color:var(--sub);margin-top:5px}
+.dcode{background:#1f2937;color:#e5e7eb;border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:11px;white-space:pre-wrap;word-break:break-word;max-height:310px;overflow:auto;margin:10px 0 0}
+.clip{max-width:470px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:1100px){.dlayout{grid-template-columns:1fr}.dnav{position:static;display:flex;flex-wrap:wrap;gap:4px}.dnav .ttl{width:100%}.dnavb{width:auto}.dkpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</style>
+
+<style id="mvCss">
+.top,.wrap,.drawer-mask,.drawer{display:none!important}
+.mv-app{padding:14px 18px 78px;max-width:1600px;margin:0 auto}
+.mv-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.mv-brand{font-weight:700;font-size:17px;display:flex;align-items:center;gap:7px}
+.mv-brand i{width:10px;height:10px;border-radius:50%;background:var(--violet);display:inline-block}
+.mv-top .sp{flex:1}
+.mv-range{position:relative}
+.mv-rangebtn,.mv-quick button,.mv-sortb,.mv-arch{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text);cursor:pointer}
+.mv-rangebtn{min-width:210px;text-align:left}
+.mv-rangebtn:hover,.mv-quick button:hover,.mv-sortb:hover,.mv-arch:hover{border-color:var(--blue);color:var(--blue)}
+.mv-rangepop{display:none;position:absolute;right:0;top:36px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.12);gap:8px;align-items:end}
+.mv-rangepop.on{display:flex}
+.mv-rangepop label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.mv-rangepop input{border:1px solid var(--line);border-radius:7px;padding:5px 7px;font-size:12px}
+.mv-rangepop button{border:0;border-radius:7px;background:var(--blue);color:#fff;padding:7px 12px;font-size:12px;cursor:pointer}
+.mv-quick{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.mv-quick button{border:0;border-radius:0;border-right:1px solid var(--line);padding:6px 11px}
+.mv-quick button:last-child{border-right:0}
+.mv-quick button.on{background:#111827;color:#fff;border-color:#111827}
+.mv-note{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 12px;font-size:11px;color:var(--muted);margin-bottom:11px;line-height:1.7}
+.mv-note b{color:var(--text)}
+.mv-grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;margin-bottom:10px}
+.mv-kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:80px}
+.mv-kpi .l{font-size:11px;color:var(--muted);display:flex;gap:5px;align-items:center}
+.mv-kpi .v{font-size:20px;font-weight:700;margin-top:5px;line-height:1.2}
+.mv-kpi .v small{font-size:11px;color:var(--muted);font-weight:400}
+.mv-kpi .s{font-size:9.5px;color:var(--sub);margin-top:4px}
+.mv-row2{display:grid;grid-template-columns:1.05fr .95fr;gap:10px;margin-bottom:10px}
+.mv-row4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+.mv-card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 14px;min-width:0}
+.mv-card h2{font-size:12.5px;margin:0 0 9px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.mv-card h2 .r{margin-left:auto;font-size:10px;color:var(--sub);font-weight:400}
+.mv-svg{width:100%;height:165px;display:block}
+.mv-legend{display:flex;gap:11px;flex-wrap:wrap;font-size:10px;color:var(--muted);margin-top:5px}
+.mv-legend span{display:flex;align-items:center;gap:4px}
+.mv-legend b{width:9px;height:9px;border-radius:2px;display:inline-block}
+.mv-heathead{display:flex;justify-content:space-between;font-size:9px;color:var(--sub);padding-left:28px;margin-bottom:3px}
+.mv-heat{display:grid;grid-template-columns:28px repeat(13,1fr);gap:3px;align-items:center}
+.mv-heat .rowlab{font-size:9px;color:var(--sub);text-align:right;padding-right:3px}
+.mv-cell{height:11px;border-radius:3px;background:#eef0f3;cursor:pointer}
+.mv-cell:hover{outline:2px solid var(--blue)}
+.mv-donutwrap{display:flex;gap:14px;align-items:center}
+.mv-donut{width:112px;height:112px;border-radius:50%;flex:0 0 auto;position:relative;display:flex;align-items:center;justify-content:center}
+.mv-donut::after{content:'';position:absolute;inset:17px;background:#fff;border-radius:50%}
+.mv-donut .in{position:relative;z-index:1;text-align:center;line-height:1.25}
+.mv-donut .in b{font-size:14px;display:block}.mv-donut .in span{font-size:9px;color:var(--muted)}
+.mv-dleg{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;font-size:10.5px}
+.mv-dleg span{display:flex;align-items:center;gap:5px;min-width:0}
+.mv-dleg b{width:8px;height:8px;border-radius:2px;flex:0 0 auto}
+.mv-dleg em{font-style:normal;color:var(--sub);margin-left:auto;font-size:9.5px}
+.mv-rank{font-size:10.5px;margin-bottom:6px;display:flex;gap:7px;align-items:center}
+.mv-rank .nm{width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-rank .track{flex:1;height:7px;background:#f1f3f6;border-radius:4px;overflow:hidden}
+.mv-rank .track i{display:block;height:100%;border-radius:4px;background:var(--blue)}
+.mv-rank .ct{width:70px;text-align:right;color:var(--muted);font-size:9.5px}
+.mv-sesshead{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:10px}
+.mv-sesshead h2{font-size:14px;margin:0;color:var(--text)}
+.mv-search{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px;width:190px;outline:none}
+.mv-sort{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.mv-sortb{border:0;border-right:1px solid var(--line);border-radius:0;padding:6px 10px}
+.mv-sortb:last-child{border-right:0}
+.mv-sortb.on{background:#eff6ff;color:var(--blue);font-weight:600}
+.mv-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.mv-chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 10px;font-size:10.5px;color:var(--muted);cursor:pointer}
+.mv-chip.on{background:#111827;color:#fff;border-color:#111827}
+.mv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:9px}
+.mv-scard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;cursor:pointer;min-height:146px;position:relative}
+.mv-scard:hover{border-color:var(--blue);box-shadow:0 3px 12px rgba(37,99,235,.12)}
+.mv-scard .t{font-size:12px;font-weight:600;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-right:48px}
+.mv-scard .meta{font-size:9.5px;color:var(--muted);margin-top:5px;display:flex;gap:5px;flex-wrap:wrap}
+.mv-scard .meta b{background:#f3f4f6;border-radius:4px;padding:1px 5px;font-weight:500}
+.mv-scard .body{display:flex;align-items:center;gap:10px;margin-top:11px}
+.mv-mini{width:48px;height:48px;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex:0 0 auto}
+.mv-mini::after{content:'';position:absolute;inset:6px;background:#fff;border-radius:50%}
+.mv-mini span{position:relative;z-index:1}
+.mv-num b{font-size:14px;display:block}.mv-num span{font-size:9.5px;color:var(--sub)}
+.mv-last{font-size:9.5px;color:var(--sub);border-top:1px dashed var(--line);margin-top:8px;padding-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mv-archbtn{position:absolute;right:9px;top:9px;border:0;background:#f3f4f6;border-radius:5px;padding:2px 6px;font-size:9px;color:var(--muted);cursor:pointer}
+.mv-archbtn.on{background:#fef3c7;color:#92400e}
+.mv-tag{font-size:9px;background:#fef3c7;color:#92400e;border-radius:4px;padding:1px 5px}
+@media(max-width:1200px){.mv-grid6{grid-template-columns:repeat(3,1fr)}.mv-row2,.mv-row4{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.mv-grid6,.mv-row2,.mv-row4{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -127,11 +274,13 @@ td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
   <span class="tag live" id="liveStatus"></span>
   <span class="tag" id="updAt"></span>
   <div class="spacer"></div>
-  <input class="search" id="search" placeholder="搜索会话 / 工作区…">
+  <input class="search" id="search" placeholder="搜索会话 / 分组…">
+  <label class="autoctl" title="每 10 秒自动重采（对齐服务端缓存）；页面切到后台时暂停"><input type="checkbox" id="autoOn" checked> 自动 <span class="cd" id="autoCd">10</span>s</label>
   <select id="sort"><option value="recent">最近更新</option><option value="tokens">Token 总用量</option><option value="steps">步数</option><option value="pct">当前上下文</option></select>
   <button class="rf" id="refreshBtn" title="现场重新采集本地数据">↻ 刷新</button>
 </div>
 <div class="wrap">
+  <div class="collectbar" id="collectBar"><span class="dot pulse" id="collectDot"></span><span id="collectText">采集状态：等待数据…</span></div>
   <div class="note" id="dataNote"></div>
   <div class="kpis" id="kpis"></div>
   <div class="big2">
@@ -164,10 +313,65 @@ td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
   <div class="sec" id="sec-compose"></div><div class="sec" id="sec-files"></div>
   <div class="sec" id="sec-cmds"></div><div class="sec" id="sec-events"></div>
 </div>
+
+
+<div class="mv-app" id="mvApp">
+  <div class="mv-top">
+    <div class="mv-brand"><i></i>Context Insight</div>
+    <span class="tag">WorkBuddy 上下文洞察</span>
+    <div class="sp"></div>
+    <div class="mv-range">
+      <button class="mv-rangebtn" id="mvRangeBtn">2026-11-03 → 2026-12-02 ▾</button>
+      <div class="mv-rangepop" id="mvRangePop">
+        <label>开始日期<input type="date" id="mvStartDate" value="2026-11-03"></label>
+        <label>结束日期<input type="date" id="mvEndDate" value="2026-12-02"></label>
+        <button id="mvApplyRange">应用</button>
+      </div>
+    </div>
+    <div class="mv-quick" id="mvQuick">
+      <button data-p="today">今天</button><button data-p="7d">近 7 天</button><button class="on" data-p="30d">近 30 天</button>
+    </div>
+  </div>
+  <div class="mv-note"><b>口径说明：</b>会话/轮次/Token/缓存/工具/命令/Agent 来自本地真实落盘；<b>费用、内容块级耗时、系统提示词正文、工具 schema、逐文件 token 清单无真实字段</b>，界面按不可得处理，不编造数字。归档筛选使用浏览器本地保存的归档状态；分组取会话真实 group_title，为空则归入「默认分组」。</div>
+  <div class="mv-grid6" id="mvKpis"></div>
+  <div class="mv-row2">
+    <div class="mv-card"><h2>◔ 区间用量 <span class="r" id="mvTrendSum"></span></h2><div id="mvTrend"></div><div class="mv-legend"><span><b style="background:#3b82f6"></b>Token</span><span><b style="background:#22c55e"></b>逐轮请求</span></div></div>
+    <div class="mv-card"><h2>◈ 活跃度 <span class="r">点色块按日筛选</span></h2><div class="mv-heathead"><span>10月</span><span>11月</span><span>12月</span></div><div class="mv-heat" id="mvHeat"></div><div class="mv-legend" id="mvHeatLegend"></div></div>
+  </div>
+  <div class="mv-row2">
+    <div class="mv-card"><h2>Token 统计 <span class="r">九类构成 · 总量真实 / 分项估算</span></h2><div id="mvToken"></div></div>
+    <div class="mv-card"><h2>耗时统计 · 替代视图 <span class="r">本地无内容块级计时</span></h2><div id="mvEvents"></div></div>
+  </div>
+  <div class="mv-row4" id="mvRanks"></div>
+  <div class="mv-card" id="mvSessionsCard"></div>
+</div>
+
+<div class="dpage" id="dpage">
+  <div class="dtop">
+    <button class="back" id="dpBack">← 返回看板</button>
+    <h1 id="dpTitle">会话详情</h1>
+    <div class="meta" id="dpMeta"></div>
+  </div>
+  <div class="dlayout">
+    <aside class="dnav">
+      <div class="ttl">详情导航 · 类比 DSH 区块</div>
+      <button class="dnavb on" data-k="summary">上下文统计</button>
+      <button class="dnavb" data-k="token">Token 统计</button>
+      <button class="dnavb" data-k="timeline">上下文时间线图</button>
+      <button class="dnavb" data-k="window">上下文窗口</button>
+      <button class="dnavb" data-k="usage">上下文用量明细</button>
+      <button class="dnavb" data-k="files">上下文文件</button>
+      <button class="dnavb" data-k="commands">命令执行</button>
+      <button class="dnavb" data-k="agents">Agent 编队</button>
+    </aside>
+    <main class="dmain" id="dpContent"></main>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
 let D = __DASH_DATA__;
+D.__agents = D.agents_by_session || {};
 // 不再按协议判断"是否实时"：即使 file:// 双击打开，也主动探测本机服务并拉实时数据。
 let LIVE = false;          // 是否已连上本地服务
 let liveBase = '';         // 实际服务地址，如 http://127.0.0.1:8766
@@ -181,6 +385,24 @@ const NO_PERSIST={system:1,tools:1};
 // 0 值分三种：宿主未落盘 / 该类本地无独立记录 / 本范围确实没有数据
 const zeroNote=k=>NO_PERSIST[k]?' · 未落盘':(k==='other'?' · 无独立记录':' · 本次无数据');
 let sortKey='recent',filter='all',keyword='',lastFetch=0;
+const AUTO_INTERVAL=10000;   // 自动刷新间隔：10 秒，与服务端缓存一致
+let autoTimer=null, autoLeft=10;
+
+function renderCollectBar(){
+  const st=D.collection_stats||{}, bar=document.getElementById('collectBar');
+  if(!bar)return;
+  const dot=document.getElementById('collectDot'), txt=document.getElementById('collectText');
+  if(!LIVE){dot.classList.remove('pulse');dot.style.background='var(--sub)';txt.textContent='当前为离线快照 · 启动本地服务后自动转实时';return;}
+  dot.classList.add('pulse');dot.style.background='var(--green)';
+  const inc=st.incremental;
+  if(inc){
+    txt.innerHTML='局部采集：<b>'+comma(st.reread||0)+'</b> 个文件重读 · <b>'+comma(st.reused||0)+'</b> 个复用缓存（共 '+comma(st.total||0)+' 个会话）'+
+      ((st.removed||0)>0?' · <b>'+st.removed+'</b> 个已移除':'')+
+      ' · <span class="ok">活跃会话优先更新</span>';
+  }else{
+    txt.innerHTML='全量采集 · <b>'+comma(st.total||0)+'</b> 个会话文件 · 更新时间 '+esc(D.generated||'');
+  }
+}
 
 function conic(parts,colors){let acc=0,st=[];parts.forEach((v,i)=>{const a=acc*3.6,b=(acc+v)*3.6;st.push(colors[i]+' '+a+'deg '+b+'deg');acc+=v;});if(acc<100)st.push('#eef0f3 '+(acc*3.6)+'deg 360deg');return 'conic-gradient('+st.join(',')+')';}
 function ago(s){if(!s)return '';const d=new Date(s.replace(/-/g,'/'));if(isNaN(d))return '';const h=(Date.now()-d)/3600000;if(h<1)return Math.max(1,Math.round(h*60))+'分钟前';if(h<24)return Math.round(h)+'小时前';if(h<24*30)return Math.round(h/24)+'天前';return Math.round(h/24/30)+'个月前';}
@@ -222,7 +444,7 @@ function renderTop(){
 
   const tot=COMP.reduce((a,x)=>a+(c[x[0]]||0),0)||1;
   document.getElementById('tokenRing').style.background=conic(COMP.map(x=>(c[x[0]]||0)/tot*100),COMP.map(x=>x[2]));
-  document.getElementById('tokenRing').innerHTML='<div class="in"><b>'+fmt(tot)+'</b><span>总用量</span></div>';
+  document.getElementById('tokenRing').innerHTML='<div class="in"><b>'+fmtM(tot)+'</b><span>总用量</span></div>';
   document.getElementById('tokSum').textContent='九类构成 · '+COMP.filter(x=>!(c[x[0]]||0)).length+' 类无记录';
   document.getElementById('tokenLegend').innerHTML=COMP.map(x=>{const v=c[x[0]]||0;return '<div class="lg"><i style="background:'+x[2]+'"></i><span class="nm">'+x[1]+'</span><span class="pc">'+pctf(v/tot*100)+'</span><span class="vl">'+fmt(v)+(v===0?zeroNote(x[0]):'')+'</span></div>';}).join('');
 
@@ -238,7 +460,7 @@ function renderTop(){
   };
   // 项目的值是 Token 用量，不是次数；目录名做可读化（取末段）
   const proj=Object.fromEntries(Object.entries(G.projects||{}).map(x=>[String(x[0]).split(/[\\/]/).pop()||x[0],(x[1]&&x[1].tokens!=null?x[1].tokens:x[1])||0]));
-  rank('proj',proj,'','var(--violet)',v=>fmt(v)+'tok');
+  rank('proj',proj,'','var(--violet)',v=>fmtM(v)+'tok');
   rank('skill',G.skills,'pink');rank('tool',G.tools,'teal');rank('prog',G.programs,'amber');
   document.getElementById('projSum').textContent=Object.keys(G.projects||{}).length+' 个项目 · 按累计 '+fmt(G.total_tokens)+' tok 排名';
   document.getElementById('skillSum').textContent=(G.skill_count||0)+' 个技能 · '+(G.skill_loads||0)+' 次加载';
@@ -274,7 +496,7 @@ function renderCards(){
     const pc=!hasSnap?'var(--sub)':p>=100?'var(--red)':p>=70?'var(--amber)':'var(--blue)';
     const ringTitle=hasSnap?('最后快照 '+fmt(s.used)+' / '+fmt(s.size)+' tok'):'无 session_usage 快照';
     return '<div class="scard'+(s.cur?' cur':'')+'" data-i="'+i+'">'+
-      '<div class="hd"><div class="ttl" title="'+esc(ttl)+'">'+esc(ttl)+'</div>'+(s.cur?'<span class="curTag">当前</span>':'')+'<span class="ago">'+ago(s.updated)+'</span></div>'+
+      '<div class="hd"><div class="ttl" title="'+esc(ttl)+'">'+esc(ttl)+'</div>'+(s.status==='working'?'<span class="tag active">● 活跃</span>':'')+(s.cur?'<span class="curTag">当前</span>':'')+'<span class="ago">'+ago(s.updated)+'</span></div>'+
       '<div class="meta"><b>'+esc(s.model||'未知模型')+'</b><span>'+(d.turns||0)+' 轮 '+(d.steps||0)+' 步</span><span>'+esc((s.updated||'').slice(0,10))+'</span></div>'+
       '<div class="body"><div class="ringbox"><div class="miniring" style="background:conic-gradient('+pc+' '+(p*3.6)+'deg,#eef0f3 '+(p*3.6)+'deg 360deg);color:'+pc+'" title="'+esc(ringTitle)+'"><span>'+(hasSnap?pctf(p):'—')+'</span></div><div class="rlabel">上下文占用</div></div>'+
       '<div class="snum"><b>'+fmt(d.total_tokens)+'</b><span class="lb">Token 总用量</span><div class="fee" title="宿主无成本/单价字段，无法估算金额">预估费用 —（无账单数据）</div></div></div>'+
@@ -282,7 +504,7 @@ function renderCards(){
   }).join('')||emptyHtml();
   const cf=document.getElementById('clearFilter');
   if(cf)cf.onclick=()=>{keyword='';filter='all';document.getElementById('search').value='';document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.f==='all'));renderCards();};
-  document.querySelectorAll('.scard').forEach(c=>c.onclick=()=>openDrawer(all[+c.dataset.i]));
+  document.querySelectorAll('.scard').forEach(c=>c.onclick=()=>openDetailPage(all[+c.dataset.i]));
   document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');filter=c.dataset.f;renderCards();});
 }
 
@@ -294,7 +516,7 @@ function openDrawer(s){
     ['缓存 / 推理',fmt(d.cached)+' / '+fmt(d.reasoning)],
     ['上下文快照',(s.size||0)>0?(fmt(s.used)+' / '+fmt(s.size)+' tok（'+pctf(s.pct||0)+'）'):'—（无快照）'],
     ['压缩事件',String(d.compacts||0)],['积分',(s.credit_count||0)+' 次 · '+(s.credit_total||0).toFixed(2)+'（非账单）'],
-    ['预估费用','—（宿主无成本字段，不可得）'],['工作区',esc(s.cwd||'—')]];
+    ['预估费用','—（宿主无成本字段，不可得）'],['分组',esc(mvGroup?s.group_title||'默认分组':'默认分组')]];
   document.getElementById('sec-stats').innerHTML='<div class="card"><h2>Context Stats</h2><table>'+rows.map(x=>'<tr><td style="color:var(--muted);width:140px">'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table></div>'+
     '<div class="card"><h2>技能 / 工具（本会话）</h2><div class="legend">'+(Object.entries(d.skills||{}).map(x=>'<span>◈ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无技能加载</span>')+'</div><div class="legend" style="margin-top:8px">'+(Object.entries(d.tools||{}).slice(0,10).map(x=>'<span>◇ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无工具调用</span>')+'</div></div>';
 
@@ -353,14 +575,220 @@ async function refresh(manual){
 document.getElementById('refreshBtn').onclick=()=>refresh(true);
 
 function renderAll(){
-  renderTop();renderHeat();renderCards();
-  document.getElementById('foot').innerHTML='来源：'+esc(D.db_path||'')+' · context-insight 插件生成 · '+(LIVE?'本地实时服务（'+esc(liveBase||'')+'）':'单文件离线快照')+' · '+esc(D.generated||'');
+  renderTop();renderHeat();renderCards();renderCollectBar();
+  document.getElementById('foot').innerHTML='来源：'+esc(D.db_path||'')+' · context-insight 插件生成 · '+(LIVE?'本地实时服务（'+esc(liveBase||'')+'）':'单文件离线快照')+' · '+esc(D.generated||'')+' · 刷新：打开 / 切回 / 10 秒自动 / 手动';
 }
+
+// ===== DSH 式详情交互稿：原看板不变，点击会话卡片进入独立详情页面 =====
+const DSH_SECS=[['summary','上下文统计'],['token','Token 统计'],['timeline','上下文时间线图'],['window','上下文窗口'],['usage','上下文用量明细'],['files','上下文文件'],['commands','命令执行'],['agents','Agent 编队']];
+let curDetail=null;
+function openDetailPage(s){
+  curDetail=s;
+  document.getElementById('dpTitle').textContent=s.title||'（无标题会话）';
+  const d=s._deep||{};
+  document.getElementById('dpMeta').innerHTML='<span class="tag '+(s.status==='working'?'active':'')+'">'+(s.status==='working'?'● working':'completed')+'</span><span class="tag">'+esc(s.model||'未知模型')+'</span><span class="tag">'+(d.turns||0)+' 轮 · '+(d.steps||0)+' 步</span><span class="tag">'+fmt(d.total_tokens)+' tok</span><span class="tag">'+esc(s.id)+'</span>';
+  renderDetail();
+  const p=document.getElementById('dpage');p.classList.add('open');document.body.style.overflow='hidden';p.scrollTop=0;
+}
+function closeDetailPage(){
+  document.getElementById('dpage').classList.remove('open');document.body.style.overflow='';
+}
+function dsec(k,title,body,open){
+  return '<section class="dsec" id="ds-'+k+'"><div class="dsec-h" data-k="'+k+'"><span>'+title+'</span><span class="num">DSH-like</span><span class="caret">'+(open?'▾':'▸')+'</span></div><div class="dsec-b"'+(open?'':' style="display:none"')+'>'+body+'</div></section>';
+}
+function renderDetail(){
+  const s=curDetail;if(!s)return;
+  const d=s._deep||{},c=d.compose||{},tot=COMP.reduce((a,x)=>a+(c[x[0]]||0),0)||1;
+  const bodySummary=
+    '<div class="dnote ok"><b>真实数据：</b>本页指标来自本地 jsonl / db 的真实字段。DSH 宿主能精确投影系统提示词与工具 schema；WorkBuddy 本地不落盘，相关项如实标「未落盘」，不编造。</div>'+
+    '<div class="dkpis">'+
+      '<div class="dkpi"><div class="l">累计请求 Token</div><div class="v">'+fmt(d.total_tokens)+'</div><div class="s">逐轮 usage 累加</div></div>'+
+      '<div class="dkpi"><div class="l">输入 / 输出</div><div class="v">'+fmt(d.input)+' / '+fmt(d.output)+'</div><div class="s">真实 usage</div></div>'+
+      '<div class="dkpi"><div class="l">轮次 / 步数</div><div class="v">'+(d.turns||0)+' / '+(d.steps||0)+'</div><div class="s">真实事件计数</div></div>'+
+      '<div class="dkpi"><div class="l">压缩事件</div><div class="v">'+(d.compacts||0)+'</div><div class="s">宿主真实记录</div></div>'+
+      '<div class="dkpi"><div class="l">技能 / 工具</div><div class="v">'+Object.keys(d.skills||{}).length+' / '+Object.keys(d.tools||{}).length+'</div><div class="s">本会话去重</div></div>'+
+    '</div>'+
+    '<table class="dtable"><tr><th style="width:150px">字段</th><th>值</th></tr>'+
+      [['会话 ID',s.id],['标题',s.title||'（无标题）'],['模型',s.model||'—'],['状态',s.status||'—'],['分组',(s.group_title||'默认分组')],['创建时间',s.created||'—'],['更新时间',s.updated||'—'],['最后消息',d.last_message||'—'],['预估费用','—（无账单字段）'],['耗时','已移除（无内容块级计时）']].map(x=>'<tr><td>'+x[0]+'</td><td>'+esc(x[1])+'</td></tr>').join('')+
+    '</table>';
+  const stack='<div class="dstack">'+COMP.map(x=>'<i style="width:'+((c[x[0]]||0)/tot*100)+'%;background:'+x[2]+'" title="'+x[1]+'"></i>').join('')+'</div><div class="legend">'+COMP.map(x=>{const v=c[x[0]]||0;const note=v===0?(x[0]==='system'||x[0]==='tools'?' · 未落盘':x[0]==='other'?' · 无独立记录':''):'';return '<span><b style="background:'+x[2]+'"></b>'+x[1]+' '+fmt(v)+' ('+(v/tot*100).toFixed(1)+'%)'+note+'</span>';}).join('')+'</div>';
+  const bodyToken=
+    '<div class="dnote warn"><b>与 DSH 差异：</b>DSH 的「系统提示词 / 工具定义」是宿主 API 精确投影；WorkBuddy 本地日志不保存这两类正文，显示为 0 并标注「未落盘」。其余七类按消息内容长度分摊 inputTokens，<b>总量真实、分项为估算</b>。</div>'+stack+
+    '<table class="dtable" style="margin-top:10px"><tr><th>类别</th><th>Token</th><th>占比</th><th>性质</th></tr>'+COMP.map(x=>{const v=c[x[0]]||0;const nature=x[0]==='system'||x[0]==='tools'?'未落盘':x[0]==='other'?'无独立记录':(x[0]==='reply'||x[0]==='thinking'?'真实输出':'按内容长度分摊估算');return '<tr><td>'+x[1]+'</td><td>'+fmt(v)+'</td><td>'+(v/tot*100).toFixed(1)+'%</td><td>'+nature+'</td></tr>';}).join('')+'</table>';
+  const turns=(s._turns||[]).filter(t=>t.kind==='turn'), comps=(s._turns||[]).filter(t=>t.kind==='compact');
+  const arr=turns.slice(-90), W=900,H=190,mx=Math.max(1,...arr.map(t=>t.total||0));
+  const pts=arr.map((t,i)=>[arr.length<2?0:i/(arr.length-1)*W,H-(t.total||0)/mx*H]);
+  const path=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area=path+' L'+(arr.length?W:0)+' '+H+' L0 '+H+' Z';
+  const marks=comps.filter(x=>arr.length&&x.ts>=arr[0].ts).map(x=>{const i=arr.findIndex(t=>Math.abs(t.ts-x.ts)<2000);const px=i>=0?pts[i][0]:W*0.5;return '<line x1="'+px.toFixed(1)+'" y1="0" x2="'+px.toFixed(1)+'" y2="'+H+'" stroke="#a855f7" stroke-width="2" stroke-dasharray="4 3"/><text x="'+(px+4).toFixed(1)+'" y="13" fill="#a855f7" font-size="11">✂</text>';}).join('');
+  const bodyTimeline='<div class="dnote ok"><b>真实数据：</b>展示 '+turns.length+' 轮 usage，图中取最近 '+arr.length+' 轮；'+comps.length+' 次压缩事件以 ✂ 标注。纵轴为该轮 input+output Token。</div>'+
+    '<div class="dchart"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><path d="'+area+'" fill="rgba(37,99,235,.22)"/><path d="'+path+'" fill="none" stroke="#2563eb" stroke-width="2"/>'+marks+'</svg></div>'+
+    '<table class="dtable" style="margin-top:10px"><tr><th>时间</th><th>模型</th><th>输入</th><th>输出</th><th>缓存</th></tr>'+arr.slice(-8).reverse().map(t=>'<tr><td>'+esc(t.time)+'</td><td>'+esc(t.model||'—')+'</td><td>'+fmt(t.input)+'</td><td>'+fmt(t.output)+'</td><td>'+fmt(t.cached)+'</td></tr>').join('')+'</table>';
+  const hasSnap=(s.size||0)>0;
+  const bodyWindow='<div class="dnote warn"><b>口径说明：</b>这是宿主最后一次 context 快照（session_usage），不是实时上下文窗口；活跃会话会继续变化。DSH 当前窗口可每 2 秒读宿主 API，WorkBuddy 只能读已落盘快照。</div>'+
+    '<table class="dtable"><tr><th style="width:170px">字段</th><th>值</th></tr>'+
+      [['最后快照 used',hasSnap?fmt(s.used)+' tok':'—'],['最后快照 size',hasSnap?fmt(s.size)+' tok':'—'],['快照占用率',hasSnap?pctf(s.pct||0):'—'],['context_window',s.context_window||'—'],['当前模型',s.model||'—'],['最后消息时间',d.last_message_time||'—'],['最后消息摘要',d.last_message||'—']].map(x=>'<tr><td>'+x[0]+'</td><td>'+esc(x[1])+'</td></tr>').join('')+'</table>';
+  const bodyUsage='<div class="dnote"><b>上下文用量明细：</b>总量来自 usage 累加；九类分项来自内容长度分摊，系统/工具未落盘，其他无独立记录。费用无账单字段，不做金额估算。</div>'+
+    '<table class="dtable"><tr><th>类别</th><th>Token</th><th>占比</th><th>可读性</th></tr>'+COMP.map(x=>{const v=c[x[0]]||0;return '<tr><td>'+x[1]+'</td><td>'+fmt(v)+'</td><td>'+(v/tot*100).toFixed(1)+'%</td><td>'+(x[0]==='system'||x[0]==='tools'?'宿主未落盘':x[0]==='other'?'无独立记录':'可展示')+'</td></tr>';}).join('')+'</table>';
+  const files=(s._files||[]).slice(-20).reverse();
+  const bodyFiles='<div class="dnote warn"><b>做不到 DSH 的精确上下文文件列表：</b>DSH 截图中的文件级 token / 裁剪状态来自宿主投影；WorkBuddy 本地只落盘 file-safety 审计事件，没有「本轮上下文包含哪些文件及各占多少 token」。下面展示真实 File Activity 事件，不冒充文件快照。</div>'+
+    '<table class="dtable"><tr><th>时间</th><th>事件类型</th><th>明细</th></tr>'+(files.length?files.map(f=>'<tr><td>'+esc(f.time||'—')+'</td><td>'+esc(f.type||'—')+'</td><td><code>'+esc(f.detail||'（事件未记录明细）')+'</code></td></tr>').join(''):'<tr><td colspan="3">无文件活动记录</td></tr>')+'</table>';
+  const cmds=(s._commands||[]).slice(-30).reverse();
+  const bodyCommands='<div class="dnote ok"><b>真实数据：</b>来自 audit-log 中 command-safety 事件，共 '+((s._commands||[]).length)+' 条，下面显示最近 '+cmds.length+' 条。DSH 命令执行页有执行耗时，本地无可靠耗时，不伪造。</div>'+
+    '<table class="dtable"><tr><th style="width:135px">时间</th><th style="width:150px">类型</th><th>命令</th></tr>'+(cmds.length?cmds.map(x=>'<tr><td>'+esc(x.time||'—')+'</td><td>'+esc(x.type||'—')+'</td><td><code title="'+esc(x.detail||'')+'">'+esc((x.detail||'—').slice(0,500))+'</code></td></tr>').join(''):'<tr><td colspan="3">无命令记录</td></tr>')+'</table>';
+  const agents=(D.__agents||{})[s.id]||[];
+  const bodyAgents='<div class="dnote ok"><b>真实数据：</b>来自主会话 <code>function_call name="Agent"</code> 的 arguments 与 <code>function_call_result</code> 的完成摘要，共 '+agents.length+' 次调用。只画「主会话 → 子 Agent」一层；本地无显式嵌套父子 Agent ID，不虚构深层树。</div>'+
+    (agents.length?'<div class="agentwrap"><div class="agentmain"><div class="t">主会话</div><div class="s">'+esc(s.title||s.id)+'</div><div class="s">'+(d.turns||0)+' 轮 · '+(d.steps||0)+' 步</div></div><div class="agentline">→</div><div class="agentcards">'+agents.map((a,i)=>'<div class="agentcard" data-ai="'+i+'"><div class="n">'+esc(a.name||'Agent')+'</div><div class="d">'+esc(a.title||'')+'</div><div class="m">'+esc(a.type||'—')+' · '+esc(a.time||'')+' · '+esc(a.status||'')+'</div></div>').join('')+'</div></div><pre class="dcode" id="agCode">点击任一 Agent 卡片，查看真实 prompt / 完成摘要。</pre>':'<div class="empty">该会话没有 Agent 调用记录</div>');
+  document.getElementById('dpContent').innerHTML=
+    '<div class="dintro"><b>会话详情 · DSH 式分区块。</b>原看板保持不变；点击会话卡片进入此页。区块可展开/收起，左侧导航可跳转。示例会话：'+esc(s.title||s.id)+'。</div>'+
+    dsec('summary','上下文统计',bodySummary,true)+
+    dsec('token','Token 统计',bodyToken,true)+
+    dsec('timeline','上下文时间线图',bodyTimeline,true)+
+    dsec('window','上下文窗口（本轮）',bodyWindow,false)+
+    dsec('usage','上下文用量明细',bodyUsage,false)+
+    dsec('files','上下文文件',bodyFiles,false)+
+    dsec('commands','命令执行',bodyCommands,false)+
+    dsec('agents','Agent 编队',bodyAgents,false);
+  document.querySelectorAll('.dsec-h').forEach(h=>h.onclick=()=>{const b=h.nextElementSibling,on=b.style.display!=='none';b.style.display=on?'none':'block';h.querySelector('.caret').textContent=on?'▸':'▾';});
+  document.querySelectorAll('.dnavb').forEach(b=>b.onclick=()=>{document.querySelectorAll('.dnavb').forEach(x=>x.classList.remove('on'));b.classList.add('on');const el=document.getElementById('ds-'+b.dataset.k);el.scrollIntoView({behavior:'smooth',block:'start'});});
+  document.querySelectorAll('.agentcard').forEach(t=>t.onclick=()=>{const a=agents[+t.dataset.ai];document.getElementById('agCode').textContent='Agent: '+(a.name||'')+'\n类型: '+(a.type||'—')+'\n任务: '+(a.title||'')+'\n时间: '+(a.time||'')+'\n状态: '+(a.status||'')+'\n\n--- prompt（arguments.prompt）---\n'+(a.prompt||'')+'\n\n--- 完成摘要（function_call_result.output.text）---\n'+(a.result||'');});
+}
+document.getElementById('dpBack').onclick=closeDetailPage;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('dpage').classList.contains('open'))closeDetailPage();});
+
+
+// ===== 主界面：DSH 式区块 + 日期范围 + 会话归档/搜索/排序 =====
+const _mvNow=new Date();
+const MV={today:_mvNow.getFullYear()+'-'+String(_mvNow.getMonth()+1).padStart(2,'0')+'-'+String(_mvNow.getDate()).padStart(2,'0'),preset:'30d',start:'',end:'',archive:'all',keyword:'',sort:'recent',ws:'all',heatMetric:'tokens',archived:new Set()};
+try{MV.archived=new Set(JSON.parse(localStorage.getItem('ci_archived')||'[]'));}catch(e){}
+function fmtM(n){n=n||0;return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);}
+function mvGroup(s){const g=String((s&&s.group_title)||'').trim();return g||'默认分组';}
+function mvSaveArchived(){try{localStorage.setItem('ci_archived',JSON.stringify([...MV.archived]));}catch(e){}}
+function mvFmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function mvShift(days){const d=new Date(MV.today+'T00:00:00');d.setDate(d.getDate()+days);return mvFmtDate(d);}
+MV.start=mvShift(-29);MV.end=MV.today;
+function mvSetPreset(p){
+  MV.preset=p;
+  if(p==='today'){MV.start=MV.today;MV.end=MV.today;}
+  else if(p==='7d'){MV.start=mvShift(-6);MV.end=MV.today;}
+  else if(p==='30d'){MV.start=mvShift(-29);MV.end=MV.today;}
+  renderDSHMain();
+}
+function mvInRange(s){const d=(s.updated||'').slice(0,10);return !!d&&d>=MV.start&&d<=MV.end;}
+function mvBase(){return (D.sessions||[]).filter(s=>mvInRange(s)&&(MV.archive==='all'||(MV.archive==='active'?!MV.archived.has(s.id):MV.archived.has(s.id)))&&(!MV.keyword||((s.title||'')+' '+(s.cwd||'')+' '+mvGroup(s)).toLowerCase().includes(MV.keyword.toLowerCase())));}
+function mvSessions(){let a=mvBase().filter(s=>MV.ws==='all'||mvGroup(s)===MV.ws);
+  const val={recent:s=>s.updated_ms||0,tokens:s=>(s._deep||{}).total_tokens||0,pct:s=>s.pct||0}[MV.sort];
+  return a.sort((x,y)=>val(y)-val(x));}
+function mvSum(arr,fn){return arr.reduce((a,s)=>a+(fn(s)||0),0);}
+function mvObjSum(arr,key){const o={};arr.forEach(s=>{const x=(s._deep||{})[key]||{};Object.entries(x).forEach(([k,v])=>o[k]=(o[k]||0)+(v||0));});return o;}
+function mvConic(parts,colors){let acc=0,st=[];parts.forEach((v,i)=>{const a=acc*3.6,b=(acc+v)*3.6;st.push(colors[i]+' '+a+'deg '+b+'deg');acc+=v;});if(acc<100)st.push('#eef0f3 '+(acc*3.6)+'deg 360deg');return 'conic-gradient('+st.join(',')+')';}
+function mvRank(obj,total,color,unit){const a=Object.entries(obj).sort((x,y)=>y[1]-x[1]).slice(0,6),mx=Math.max(1,...a.map(x=>x[1]));return a.length?a.map(x=>'<div class="mv-rank"><span class="nm" title="'+esc(x[0])+'">'+esc(x[0])+'</span><span class="track"><i style="width:'+(x[1]/mx*100)+'%;background:'+color+'"></i></span><span class="ct">'+esc(unit(x[1]))+'</span></div>').join(''):'<div class="empty">无记录</div>';}
+function renderMVKpis(arr){
+  const tok=mvSum(arr,s=>(s._deep||{}).total_tokens),turns=mvSum(arr,s=>(s._deep||{}).turns),input=mvSum(arr,s=>(s._deep||{}).input),cached=mvSum(arr,s=>(s._deep||{}).cached);
+  const tools=mvObjSum(arr,'tools'),toolExec=mvSum(arr,s=>((s._deep||{}).activity||{}).tool_exec),arch=arr.filter(s=>MV.archived.has(s.id)).length;
+  const cards=[
+    ['全部会话',comma(arr.length),'<small>个</small>','其中已归档 '+arch+' 个'],
+    ['Token 消耗',fmtM(tok),'<small>tok</small>','轮次 '+comma(turns)],
+    ['预估费用','—','<small>无账单</small>','宿主无成本/单价字段'],
+    ['缓存命中',input?(cached/input*100).toFixed(2)+'%':'—','','含 '+arr.filter(s=>((s._deep||{}).input||0)>0).length+' 个会话'],
+    ['工具调用',comma(Object.values(tools).reduce((a,b)=>a+b,0)),'<small>次</small>','工具执行 '+comma(toolExec)+' 次 · 无耗时'],
+    ['活跃时长','—','<small>不可得</small>','无内容块级计时，改真实事件计数']
+  ];
+  document.getElementById('mvKpis').innerHTML=cards.map(x=>'<div class="mv-kpi"><div class="l">'+x[0]+'</div><div class="v">'+x[1]+x[2]+'</div><div class="s">'+x[3]+'</div></div>').join('');
+}
+function renderMVTrend(arr){
+  const days=[];const end=new Date(MV.end+'T00:00:00');
+  for(let i=6;i>=0;i--){const d=new Date(end);d.setDate(d.getDate()-i);days.push(mvFmtDate(d));}
+  const toks=days.map(d=>(D.daily||{})[d]||{}),mx=Math.max(1,...toks.map(x=>x.used||0));
+  const req=days.map(d=>arr.reduce((a,s)=>a+((s._turns||[]).filter(t=>t.kind==='turn'&&(t.time||'').slice(0,10)===d).length),0));
+  const mxr=Math.max(1,...req),W=680,H=150,bw=W/days.length;
+  const bars=toks.map((x,i)=>{const h=(x.used||0)/mx*110;return '<rect x="'+(i*bw+bw*0.22).toFixed(1)+'" y="'+(120-h).toFixed(1)+'" width="'+(bw*0.56).toFixed(1)+'" height="'+Math.max(1,h).toFixed(1)+'" rx="3" fill="#3b82f6"/><text x="'+(i*bw+bw/2).toFixed(1)+'" y="142" text-anchor="middle" font-size="9" fill="#9ca3af">'+days[i].slice(5)+'</text>';}).join('');
+  const line=req.map((v,i)=>(i?'L':'M')+(i*bw+bw/2).toFixed(1)+' '+(115-v/mxr*95).toFixed(1)).join(' ');
+  document.getElementById('mvTrend').innerHTML='<svg class="mv-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><line x1="0" y1="120" x2="'+W+'" y2="120" stroke="#e5e7eb"/>'+bars+'<path d="'+line+'" fill="none" stroke="#22c55e" stroke-width="2"/></svg>';
+  document.getElementById('mvTrendSum').textContent='Token '+fmtM(toks.reduce((a,x)=>a+(x.used||0),0))+' · 请求 '+comma(req.reduce((a,b)=>a+b,0));
+}
+function renderMVHeat(){
+  const days=[];const end=new Date(MV.end+'T00:00:00');end.setDate(end.getDate()+(6-end.getDay())%7);
+  for(let w=12;w>=0;w--){for(let d=0;d<7;d++){const x=new Date(end);x.setDate(x.getDate()-w*7-(6-d));days.push(x);}}
+  const labs=['一','二','三','四','五','六','日'];let html='';
+  for(let r=0;r<7;r++){html+='<div class="rowlab">周'+labs[r]+'</div>';for(let c=0;c<13;c++){const d=days[c*7+r],ds=mvFmtDate(d);const v=MV.heatMetric==='tokens'?((D.heat||{})[ds]||0):(((D.daily||{})[ds]||{}).sessions||0);const mx=MV.heatMetric==='tokens'?Math.max(1,...Object.values(D.heat||{})):Math.max(1,...Object.values(D.daily||{}).map(x=>x.sessions||0));const a=v?0.18+Math.min(1,v/mx)*0.82:0;html+='<div class="mv-cell" title="'+ds+'：'+fmt(v)+'" data-d="'+ds+'" style="background:'+(v?'rgba(37,99,235,'+a+')':'#eef0f3')+'"></div>';}}
+  document.getElementById('mvHeat').innerHTML=html;
+  document.getElementById('mvHeatLegend').innerHTML='<span><b style="background:#eef0f3"></b>少</span><span><b style="background:rgba(37,99,235,.35)"></b></span><span><b style="background:rgba(37,99,235,.7)"></b></span><span><b style="background:rgba(37,99,235,1)"></b>多</span><span style="margin-left:auto"><button class="mv-sortb'+(MV.heatMetric==='sessions'?' on':'')+'" data-hm="sessions">会话</button> <button class="mv-sortb'+(MV.heatMetric==='tokens'?' on':'')+'" data-hm="tokens">Token 消耗</button></span>';
+  document.querySelectorAll('.mv-cell').forEach(c=>c.onclick=()=>{MV.preset='custom';MV.start=MV.end=c.dataset.d;renderDSHMain();});
+  document.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>{MV.heatMetric=b.dataset.hm;renderMVHeat();});
+}
+function renderMVToken(arr){
+  const c={};COMP.forEach(x=>c[x[0]]=mvSum(arr,s=>((s._deep||{}).compose||{})[x[0]]||0));
+  const tot=COMP.reduce((a,x)=>a+c[x[0]],0)||1;
+  const colors=COMP.map(x=>x[2]);
+  const leg=COMP.map(x=>{const v=c[x[0]],note=v===0?(x[0]==='system'||x[0]==='tools'?' · 未落盘':x[0]==='other'?' · 无独立记录':''):'';return '<span><b style="background:'+x[2]+'"></b>'+x[1]+'<em>'+fmt(v)+' ('+(v/tot*100).toFixed(1)+'%)'+note+'</em></span>';}).join('');
+  document.getElementById('mvToken').innerHTML='<div class="mv-donutwrap"><div class="mv-donut" style="background:'+mvConic(COMP.map(x=>c[x[0]]/tot*100),colors)+'"><div class="in"><b>'+fmtM(tot)+'</b><span>总用量</span></div></div><div class="mv-dleg">'+leg+'</div></div><div class="mv-note" style="margin:9px 0 0">系统提示词/工具定义本地未落盘；其余分项按内容长度分摊估算，总量真实。</div>';
+}
+function renderMVEvents(arr){
+  const act={roundtrip:mvSum(arr,s=>((s._deep||{}).activity||{}).roundtrip),tool_exec:mvSum(arr,s=>((s._deep||{}).activity||{}).tool_exec),compacts:mvSum(arr,s=>(s._deep||{}).compacts||0),steps:mvSum(arr,s=>(s._deep||{}).steps||0)};
+  const items=[['模型往返',act.roundtrip,'#7c3aed'],['工具执行',act.tool_exec,'#f59e0b'],['压缩事件',act.compacts,'#ec4899'],['工具步数',act.steps,'#14b8a6']];
+  const tot=items.reduce((a,x)=>a+x[1],0)||1;
+  document.getElementById('mvEvents').innerHTML='<div class="mv-note warn" style="margin:0 0 9px">DSH 截图按秒拆分模型等待/思考/工具执行；本地没有内容块级计时，不能复刻。下面改为真实事件计数。</div><div class="mv-donutwrap"><div class="mv-donut" style="background:'+mvConic(items.map(x=>x[1]/tot*100),items.map(x=>x[2]))+'"><div class="in"><b>'+comma(tot)+'</b><span>真实事件</span></div></div><div class="mv-dleg">'+items.map(x=>'<span><b style="background:'+x[2]+'"></b>'+x[0]+'<em>'+comma(x[1])+'</em></span>').join('')+'</div></div>';
+}
+function renderMVRanks(arr){
+  const proj={};arr.forEach(s=>{const k=String(s.cwd||'').split(/[\\/]/).pop()||s.cwd||'未知';proj[k]=(proj[k]||0)+((s._deep||{}).total_tokens||0);});
+  const cards=[
+    ['▦ 项目分布',Object.keys(proj).length+' 个项目',mvRank(proj,0,'var(--violet)',v=>fmtM(v)+'tok')],
+    ['◈ 技能加载',Object.keys(mvObjSum(arr,'skills')).length+' 个技能',mvRank(mvObjSum(arr,'skills'),0,'#ec4899',v=>'×'+v)],
+    ['◇ 工具调用',Object.keys(mvObjSum(arr,'tools')).length+' 个工具',mvRank(mvObjSum(arr,'tools'),0,'#14b8a6',v=>'×'+v)],
+    ['▷ 命令执行',Object.keys(mvObjSum(arr,'programs')).length+' 个程序',mvRank(mvObjSum(arr,'programs'),0,'var(--amber)',v=>'×'+v)]
+  ];
+  document.getElementById('mvRanks').innerHTML=cards.map(x=>'<div class="mv-card"><h2>'+x[0]+'</h2><div class="mv-note" style="margin:0 0 7px">'+x[1]+'</div>'+x[2]+'</div>').join('');
+}
+function renderMVSessions(){
+  const base=mvBase(),arr=mvSessions(),w={};base.forEach(s=>{const k=mvGroup(s);w[k]=(w[k]||0)+1;});
+  const archSel='<select class="mv-arch" id="mvArchiveSel"><option value="all">全部会话（显示已归档）</option><option value="active">隐藏已归档</option><option value="archived">仅显示已归档</option></select>';
+  const sort='<div class="mv-sort"><button class="mv-sortb'+(MV.sort==='recent'?' on':'')+'" data-s="recent">最近更新</button><button class="mv-sortb'+(MV.sort==='tokens'?' on':'')+'" data-s="tokens">Token总用量</button><button class="mv-sortb'+(MV.sort==='pct'?' on':'')+'" data-s="pct">当前上下文</button></div>';
+  const chips='<div class="mv-chips"><span class="mv-chip'+(MV.ws==='all'?' on':'')+'" data-w="all">全部 '+base.length+'</span>'+Object.entries(w).map(x=>'<span class="mv-chip'+(MV.ws===x[0]?' on':'')+'" data-w="'+esc(x[0])+'">'+esc(x[0])+' '+x[1]+'</span>').join('')+'</div>';
+  const cards=arr.map(s=>{const d=s._deep||{},p=Math.min(100,s.pct||0),pc=p>=100?'var(--red)':p>=70?'var(--amber)':'var(--blue)',ar=MV.archived.has(s.id);return '<div class="mv-scard" data-id="'+esc(s.id)+'"><button class="mv-archbtn'+(ar?' on':'')+'" data-arc="'+esc(s.id)+'">'+(ar?'取消归档':'归档')+'</button><div class="t">'+esc(s.title||'（无标题会话）')+'</div><div class="meta"><b>'+esc(mvGroup(s))+'</b><span>'+esc((s.updated||'').slice(0,10))+'</span>'+(s.status==='working'?'<span class="tag">● 活跃</span>':'')+(ar?'<span class="mv-tag">已归档</span>':'')+'</div><div class="body"><div class="mv-mini" style="background:conic-gradient('+pc+' '+(p*3.6)+'deg,#eef0f3 '+(p*3.6)+'deg 360deg);color:'+pc+'"><span>'+pctf(p)+'</span></div><div class="mv-num"><b>'+fmtM(d.total_tokens)+'</b><span>Token 总用量 · '+(d.turns||0)+' 轮</span></div></div><div class="mv-last">'+esc(d.last_message||'（无消息摘要）')+'</div></div>';}).join('')||'<div class="empty">当前筛选条件下无会话</div>';
+  document.getElementById('mvSessionsCard').innerHTML='<div class="mv-sesshead"><h2>会话 '+arr.length+'</h2><input class="mv-search" id="mvSearch" placeholder="搜索会话 / 分组…" value="'+esc(MV.keyword)+'">'+archSel+sort+'</div>'+chips+'<div class="mv-cards">'+cards+'</div>';
+  document.getElementById('mvSearch').oninput=e=>{MV.keyword=e.target.value;renderMVSessions();const el=document.getElementById('mvSearch');el.focus();el.setSelectionRange(el.value.length,el.value.length);};
+  document.getElementById('mvArchiveSel').value=MV.archive;
+  document.getElementById('mvArchiveSel').onchange=e=>{MV.archive=e.target.value;renderDSHMain();};
+  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{MV.sort=b.dataset.s;renderMVSessions();});
+  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{MV.ws=b.dataset.w;renderMVSessions();});
+  document.querySelectorAll('[data-arc]').forEach(b=>b.onclick=e=>{e.stopPropagation();const id=b.dataset.arc;MV.archived.has(id)?MV.archived.delete(id):MV.archived.add(id);mvSaveArchived();renderDSHMain();});
+  document.querySelectorAll('.mv-scard').forEach(c=>c.onclick=()=>{const s=(D.sessions||[]).find(x=>x.id===c.dataset.id);if(s)openDetailPage(s);});
+}
+function updateMVRangeUI(){
+  document.getElementById('mvRangeBtn').textContent=MV.start+' → '+MV.end+' ▾';
+  document.getElementById('mvStartDate').value=MV.start;document.getElementById('mvEndDate').value=MV.end;
+  document.querySelectorAll('#mvQuick button').forEach(b=>b.classList.toggle('on',b.dataset.p===MV.preset));
+}
+function renderDSHMain(){renderMVKpis(mvSessions());renderMVTrend(mvSessions());renderMVHeat();renderMVToken(mvSessions());renderMVEvents(mvSessions());renderMVRanks(mvSessions());renderMVSessions();updateMVRangeUI();}
+document.getElementById('mvRangeBtn').onclick=()=>document.getElementById('mvRangePop').classList.toggle('on');
+document.getElementById('mvApplyRange').onclick=()=>{MV.start=document.getElementById('mvStartDate').value;MV.end=document.getElementById('mvEndDate').value;MV.preset='custom';document.getElementById('mvRangePop').classList.remove('on');renderDSHMain();};
+document.querySelectorAll('#mvQuick button').forEach(b=>b.onclick=()=>mvSetPreset(b.dataset.p));
+const _oldRenderAll=renderAll;
+renderAll=function(){_oldRenderAll();if(typeof renderDSHMain==='function')renderDSHMain();};
+
 renderAll();setStatus(false);
 // 无论 file:// 还是 http://，打开页面都先探测服务；探测到就立刻拉实时数据。
 refresh(false);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh(false);});
-window.addEventListener('focus',()=>refresh(false));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh(false);autoLeft=10;}});
+window.addEventListener('focus',()=>{refresh(false);autoLeft=10;});
+
+// 10 秒自动刷新：与服务端缓存频率对齐；页面在后台时暂停，切回立刻重采并重置倒计时。
+function startAuto(){
+  if(autoTimer)clearInterval(autoTimer);
+  autoTimer=setInterval(()=>{
+    const on=document.getElementById('autoOn').checked;
+    const cd=document.getElementById('autoCd');
+    if(!on||document.hidden){cd.textContent='—';return;}
+    autoLeft--;cd.textContent=String(Math.max(0,autoLeft));
+    if(autoLeft<=0){autoLeft=10;refresh(false);}
+  },1000);
+}
+document.getElementById('autoOn').onchange=()=>{
+  autoLeft=10;
+  document.getElementById('autoCd').textContent=document.getElementById('autoOn').checked?'10':'—';
+};
+startAuto();
 </script>
 </body>
 </html>
