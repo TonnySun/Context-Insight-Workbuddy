@@ -231,6 +231,7 @@ def build_payload(data, scope):
         "models": models,
         "workspaces": workspaces,
         "agents_by_session": data.get("agents_by_session", {}),
+        "daily_bill": data.get("daily_bill", {}),
         "db_path": data.get("db_path", ""),
     }
 
