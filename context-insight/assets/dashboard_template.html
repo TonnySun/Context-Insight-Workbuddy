@@ -264,12 +264,13 @@ td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
 .mv-tag{font-size:9px;background:#fef3c7;color:#92400e;border-radius:4px;padding:1px 5px}
 @media(max-width:1200px){.mv-grid6{grid-template-columns:repeat(3,1fr)}.mv-row2,.mv-row4{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){.mv-grid6,.mv-row2,.mv-row4{grid-template-columns:1fr}}
+.ci-ver{display:inline-flex;align-items:center;font:600 11px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#8b5cf6;background:#f3eeff;border:1px solid #ddd0ff;border-radius:5px;padding:2px 7px;letter-spacing:.2px;white-space:nowrap}
 </style>
 </head>
 <body>
 <div class="top">
   <div class="brand"><span class="dot"></span>Context Insight</div>
-  <span class="tag">WorkBuddy 上下文洞察</span>
+  <span class="tag">WorkBuddy 上下文洞察</span><span class="ci-ver" title="Context Insight 版本">v1.1.2</span>
   <span class="tag" id="scopeTag"></span>
   <span class="tag live" id="liveStatus"></span>
   <span class="tag" id="updAt"></span>
@@ -318,7 +319,7 @@ td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
 <div class="mv-app" id="mvApp">
   <div class="mv-top">
     <div class="mv-brand"><i></i>Context Insight</div>
-    <span class="tag">WorkBuddy 上下文洞察</span>
+    <span class="tag">WorkBuddy 上下文洞察</span><span class="ci-ver" title="Context Insight 版本">v1.1.2</span>
     <div class="sp"></div>
     <div class="mv-range">
       <button class="mv-rangebtn" id="mvRangeBtn">2026-11-03 → 2026-12-02 ▾</button>
@@ -377,7 +378,7 @@ let LIVE = false;          // 是否已连上本地服务
 let liveBase = '';         // 实际服务地址，如 http://127.0.0.1:8766
 const API_PORTS = (() => { const a=[]; for(let p=8765;p<=8794;p++) a.push(p); return a; })(); // 默认端口+顺延范围，与 render.py 一致
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => {n=n||0;return n>=1e8?(n/1e8).toFixed(2)+'亿':n>=1e4?(n/1e4).toFixed(1)+'万':n>=1000?(n/1000).toFixed(1)+'k':String(n);};
+const fmt = n => {n=n||0;const a=Math.abs(n);return a>=1e12?(n/1e12).toFixed(2)+'T':a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(1)+'k':String(n);};
 const comma = n => String(n||0).replace(/\B(?=(\d{3})+(?!\d))/g,',');
 const pctf = v => {v=v||0;return v>0&&v<0.1?'&lt;0.1%':v.toFixed(1)+'%';};
 const COMP=[['system','系统提示词','#8b5cf6'],['tools','工具定义','#f59e0b'],['user','用户消息','#3b82f6'],['injected','注入内容','#06b6d4'],['skill','技能注入','#ec4899'],['tool_result','工具调用','#14b8a6'],['reply','模型回复','#22c55e'],['thinking','模型思考','#a855f7'],['other','其他开销','#94a3b8']];
@@ -661,7 +662,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElement
 const _mvNow=new Date();
 const MV={today:_mvNow.getFullYear()+'-'+String(_mvNow.getMonth()+1).padStart(2,'0')+'-'+String(_mvNow.getDate()).padStart(2,'0'),preset:'30d',start:'',end:'',archive:'all',keyword:'',sort:'recent',ws:'all',heatMetric:'tokens',archived:new Set()};
 try{MV.archived=new Set(JSON.parse(localStorage.getItem('ci_archived')||'[]'));}catch(e){}
-function fmtM(n){n=n||0;return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);}
+function fmtM(n){n=n||0;const a=Math.abs(n);return a>=1e12?(n/1e12).toFixed(2)+'T':a>=1e9?(n/1e9).toFixed(2)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?(n/1e3).toFixed(1)+'k':String(n);}
 function fmtCredit(n){n=n||0;return n>=10000?(n/10000).toFixed(2)+'万':Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});}
 function mvGroup(s){const g=String((s&&s.group_title)||'').trim();return g||'默认分组';}
 function mvSaveArchived(){try{localStorage.setItem('ci_archived',JSON.stringify([...MV.archived]));}catch(e){}}
