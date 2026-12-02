@@ -230,6 +230,7 @@ def build_payload(data, scope):
         "heat": heat,
         "models": models,
         "workspaces": workspaces,
+        "agents_by_session": data.get("agents_by_session", {}),
         "db_path": data.get("db_path", ""),
     }
 
@@ -263,9 +264,12 @@ def serve(args, tpl):
             now = time.time()
             if cache["payload"] is not None and (now - cache["ts"]) < 10:
                 return cache["payload"]
-            data = C.collect_all()
+            data = C.collect_all(incremental=True)
             p = build_payload(data, args.scope)
             p["live"] = True
+            p["collection_stats"] = data.get("collection_stats", {})
+            p["active_sessions"] = data.get("active_sessions", [])
+            p["current_session_id"] = data.get("current_session_id", "")
             cache["payload"] = p
             cache["ts"] = time.time()
             return p
