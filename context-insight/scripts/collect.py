@@ -11,12 +11,34 @@ context-insight 数据采集器
 输出：JSON 到 stdout（默认）或 --out 指定文件。
 """
 import argparse
+import copy
 import glob
 import json
 import os
 import sqlite3
 import sys
+import time
 from datetime import datetime
+
+# ---- 局部采集缓存：按文件指纹 (mtime_ns, size) 复用未变化的会话解析结果 ----
+# 每个会话一个独立 jsonl；只有 mtime/size 变化才重读，未变化直接复用上次结果。
+# 进程内缓存，服务常驻时跨请求复用；离线模式每次新进程自然为空、全量采集。
+_JOURNAL_CACHE = {"deep": {}, "turns": {}, "agents": {}}
+_COLLECT_STATS = {"reread": 0, "reused": 0, "new": 0, "removed": 0}
+
+
+def _file_fingerprint(path):
+    """文件指纹：mtime_ns + size。内容不变则指纹不变，可用于判断是否需要重读。"""
+    try:
+        st = os.stat(path)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
+def _reset_collect_stats():
+    global _COLLECT_STATS
+    _COLLECT_STATS = {"reread": 0, "reused": 0, "new": 0, "removed": 0}
 
 def _local_tz():
     """使用运行机器的本地时区，避免把东八区写死导致其他地区用户时间错位。"""
@@ -116,6 +138,9 @@ def collect_db():
             "credits": [round(_safe_float(v), 2) for v in credits.values()],
             "context_window": d.get("context_window") or 0,
             "thought_level": d.get("thought_level") or "",
+            # WorkBuddy 会话没有「工作区」业务概念，只有分组；无分组会话在渲染层统一归入「默认分组」
+            "group_id": d.get("group_id") or "",
+            "group_title": d.get("group_title") or "",
         })
 
     try:
@@ -330,6 +355,49 @@ def _first_program(cmd):
     return ""
 
 
+def _blank_st():
+    """一个空的文件级聚合结构（含 set，仅进程内使用，不进 payload）。"""
+    return {
+        "input": 0, "output": 0, "cached": 0, "reasoning": 0, "requests": 0,
+        "turns": 0, "steps": 0, "compacts": 0,
+        "req_ids": set(), "skills": {}, "tools": {}, "programs": {},
+        "compose_chars": dict.fromkeys([k for k, _ in COMPOSE_LABELS], 0),
+        "activity": dict.fromkeys([k for k, _ in ACTIVITY_LABELS], 0),
+        "last_message": "", "last_message_time": "", "first_ts": 0, "last_ts": 0,
+        "models": [], "cwd": "", "title": "", "events": [],
+    }
+
+
+def _merge_st(dst, src):
+    """把单文件解析结果 src 合并进会话级 dst（同一会话可能有多个 jsonl 存档）。"""
+    for k in ("input", "output", "cached", "reasoning", "requests", "turns", "steps", "compacts"):
+        dst[k] += src.get(k, 0)
+    dst["req_ids"].update(src.get("req_ids", set()))
+    for k in ("skills", "tools", "programs", "compose_chars", "activity"):
+        target = dst[k]
+        for name, v in (src.get(k) or {}).items():
+            target[name] = target.get(name, 0) + v
+    dst["events"].extend(src.get("events", []))
+    for k in ("first_ts", "last_ts"):
+        v = src.get(k, 0)
+        if v and (not dst[k] or (k == "first_ts" and v < dst[k]) or (k == "last_ts" and v > dst[k])):
+            dst[k] = v
+    if src.get("cwd") and not dst["cwd"]:
+        dst["cwd"] = src["cwd"]
+    if src.get("title") and not dst["title"]:
+        dst["title"] = src["title"]
+    if src.get("last_message_time") and src["last_message_time"] >= dst["last_message_time"]:
+        dst["last_message"] = src["last_message"]
+        dst["last_message_time"] = src["last_message_time"]
+    # 模型序列按时间顺序去重合并
+    seen_models = {m["model"] for m in dst["models"]}
+    for m in src.get("models", []):
+        if m["model"] not in seen_models:
+            dst["models"].append(m)
+            seen_models.add(m["model"])
+    dst["models"].sort(key=lambda m: m.get("time", ""))
+
+
 def collect_deep_stats(session_ids):
     """
     一次遍历逐轮存档，产出截图所需的全部聚合：
@@ -344,19 +412,23 @@ def collect_deep_stats(session_ids):
         return out
     want = session_ids if session_ids else None
 
-    for path in glob.glob(os.path.join(PROJECTS_DIR, "**", "*.jsonl"), recursive=True):
+    paths = [p for p in glob.glob(os.path.join(PROJECTS_DIR, "**", "*.jsonl"), recursive=True)]
+    seen_paths = set()
+    for path in paths:
         sid = os.path.splitext(os.path.basename(path))[0]
         if want is not None and sid not in want:
             continue
-        st = out.setdefault(sid, {
-            "input": 0, "output": 0, "cached": 0, "reasoning": 0, "requests": 0,
-            "turns": 0, "steps": 0, "compacts": 0,
-            "req_ids": set(), "skills": {}, "tools": {}, "programs": {},
-            "compose_chars": dict.fromkeys([k for k, _ in COMPOSE_LABELS], 0),
-            "activity": dict.fromkeys([k for k, _ in ACTIVITY_LABELS], 0),
-            "last_message": "", "last_message_time": "", "first_ts": 0, "last_ts": 0,
-            "models": [], "cwd": "", "title": "", "events": [],
-        })
+        seen_paths.add(path)
+        fp = _file_fingerprint(path)
+        cached = _JOURNAL_CACHE["deep"].get(path)
+        if cached and cached["fp"] == fp and fp is not None:
+            # 指纹未变：复用该文件上次的原始解析结果（深拷贝，避免累加污染缓存）
+            file_st = copy.deepcopy(cached["raw"])
+            _merge_st(out.setdefault(sid, _blank_st()), file_st)
+            _COLLECT_STATS["reused"] += 1
+            continue
+        _COLLECT_STATS["new" if cached is None else "reread"] += 1
+        file_st = _blank_st()
         try:
             fh = open(path, encoding="utf-8", errors="replace")
         except Exception:
@@ -373,33 +445,33 @@ def collect_deep_stats(session_ids):
                 if not isinstance(pd, dict):
                     pd = {}
                 if ts_ms:
-                    if not st["first_ts"] or ts_ms < st["first_ts"]:
-                        st["first_ts"] = ts_ms
-                    if ts_ms > st["last_ts"]:
-                        st["last_ts"] = ts_ms
-                if o.get("cwd") and not st["cwd"]:
-                    st["cwd"] = str(o["cwd"])
+                    if not file_st["first_ts"] or ts_ms < file_st["first_ts"]:
+                        file_st["first_ts"] = ts_ms
+                    if ts_ms > file_st["last_ts"]:
+                        file_st["last_ts"] = ts_ms
+                if o.get("cwd") and not file_st["cwd"]:
+                    file_st["cwd"] = str(o["cwd"])
 
                 # 记录事件用于真实事件对计数（不是耗时秒数）
                 if ts_ms and t in ("function_call", "function_call_result", "reasoning", "message"):
-                    st["events"].append((ts_ms, t, o.get("role") or ""))
+                    file_st["events"].append((ts_ms, t, o.get("role") or ""))
 
                 # 轮次：按 conversationRequestId 去重
                 rid = pd.get("conversationRequestId") or ""
                 if rid:
-                    st["req_ids"].add(rid)
+                    file_st["req_ids"].add(rid)
                 # 用户消息也算一轮
                 if t == "message" and o.get("role") == "user":
-                    st["turns"] += 1
+                    file_st["turns"] += 1
 
                 # 模型序列（切换检测）
                 model = pd.get("model") or ""
-                if model and (not st["models"] or st["models"][-1]["model"] != model):
-                    st["models"].append({"model": model, "time": ts(ts_ms)})
+                if model and (not file_st["models"] or file_st["models"][-1]["model"] != model):
+                    file_st["models"].append({"model": model, "time": ts(ts_ms)})
 
                 # 标题
-                if t == "ai-title" and o.get("aiTitle") and not st["title"]:
-                    st["title"] = str(o["aiTitle"])[:120]
+                if t == "ai-title" and o.get("aiTitle") and not file_st["title"]:
+                    file_st["title"] = str(o["aiTitle"])[:120]
 
                 # 内容分类（按字符数占比分摊）
                 chars = 0
@@ -425,17 +497,17 @@ def collect_deep_stats(session_ids):
                             txt = " ".join(parts) if parts else txt
                         txt = " ".join(str(txt).split())[:300]
                         if txt:
-                            st["last_message"] = txt
-                            st["last_message_time"] = ts(ts_ms)
+                            file_st["last_message"] = txt
+                            file_st["last_message_time"] = ts(ts_ms)
                 elif t == "reasoning":
                     chars = _text_len(o.get("content") or o.get("rawContent"))
                     key = "thinking"
                 elif t == "function_call":
-                    st["steps"] += 1
+                    file_st["steps"] += 1
                     chars = _text_len(o.get("arguments"))
                     key = "tool_result"
                     n = o.get("name") or "?"
-                    st["tools"][n] = st["tools"].get(n, 0) + 1
+                    file_st["tools"][n] = file_st["tools"].get(n, 0) + 1
                     args = o.get("arguments")
                     if isinstance(args, str):
                         try:
@@ -448,51 +520,60 @@ def collect_deep_stats(session_ids):
                     is_skill = str(n).lower() in ("skill", "useskill", "loadskill") or bool(args.get("skill"))
                     if is_skill:
                         sk = str(args.get("skill") or args.get("name") or "unknown")
-                        st["skills"][sk] = st["skills"].get(sk, 0) + 1
+                        file_st["skills"][sk] = file_st["skills"].get(sk, 0) + 1
                         key = "skill"
                     # 命令执行排行
                     cmd = args.get("command") or args.get("cmd") or ""
                     if cmd and str(n).lower() in ("bash", "powershell", "shell", "execute_command", "run_code"):
                         prog = _first_program(cmd) or str(n)
-                        st["programs"][prog] = st["programs"].get(prog, 0) + 1
+                        file_st["programs"][prog] = file_st["programs"].get(prog, 0) + 1
                 elif t == "function_call_result":
                     chars = _text_len(o.get("output"))
                     key = "tool_result"
                 if key:
-                    st["compose_chars"][key] = st["compose_chars"].get(key, 0) + chars
+                    file_st["compose_chars"][key] = file_st["compose_chars"].get(key, 0) + chars
 
                 # 逐轮 usage 累计
                 usage = pd.get("usage") or {}
                 if not isinstance(usage, dict):
                     usage = {}
                 if usage and t in ("function_call", "message"):
-                    st["input"] += int(_safe_float(usage.get("inputTokens")))
-                    st["output"] += int(_safe_float(usage.get("outputTokens")))
-                    st["requests"] += int(_safe_float(usage.get("requests")) or 0)
+                    file_st["input"] += int(_safe_float(usage.get("inputTokens")))
+                    file_st["output"] += int(_safe_float(usage.get("outputTokens")))
+                    file_st["requests"] += int(_safe_float(usage.get("requests")) or 0)
                     for d in (usage.get("inputTokensDetails") or []):
                         if isinstance(d, dict):
-                            st["cached"] += int(_safe_float(d.get("cached_tokens")))
+                            file_st["cached"] += int(_safe_float(d.get("cached_tokens")))
                     for d in (usage.get("outputTokensDetails") or []):
                         if isinstance(d, dict):
-                            st["reasoning"] += int(_safe_float(d.get("reasoning_tokens")))
+                            file_st["reasoning"] += int(_safe_float(d.get("reasoning_tokens")))
                 # 压缩事件
                 if pd.get("compactionId") or pd.get("isCompacted"):
-                    st["compacts"] += 1
+                    file_st["compacts"] += 1
 
         # 真实事件对计数（不是耗时）：只数「确实发生了」的事件转移，与间隔长短无关。
         # 工具执行：function_call → function_call_result
         # 模型往返：function_call_result → reasoning / function_call
-        evs = sorted(st["events"], key=lambda x: x[0])
+        evs = sorted(file_st["events"], key=lambda x: x[0])
         for (t1, typ1, _), (t2, typ2, role2) in zip(evs, evs[1:]):
             if typ1 == "function_call" and typ2 == "function_call_result":
-                st["activity"]["tool_exec"] += 1
+                file_st["activity"]["tool_exec"] += 1
             elif typ1 == "function_call_result":
                 # 工具结果之后：reasoning / 下一次 function_call / assistant 直接回复，
                 # 都是真实的一次模型往返（原始数据中 assistant 回复占多数）。
                 # message/user 是用户发言，不是模型生成，不计入。
                 if typ2 in ("reasoning", "function_call") or (typ2 == "message" and role2 != "user"):
-                    st["activity"]["roundtrip"] += 1
-        st["events"] = []  # 不进 payload
+                    file_st["activity"]["roundtrip"] += 1
+        file_st["events"] = []  # 不进 payload
+        _merge_st(out.setdefault(sid, _blank_st()), file_st)
+        _JOURNAL_CACHE["deep"][path] = {"fp": fp, "raw": copy.deepcopy(file_st)}
+
+    # 清掉已不存在的会话文件缓存
+    if want is not None:
+        for p in list(_JOURNAL_CACHE["deep"].keys()):
+            if p not in seen_paths:
+                del _JOURNAL_CACHE["deep"][p]
+                _COLLECT_STATS["removed"] += 1
 
     # 收敛为可序列化结构
     result = {}
@@ -550,103 +631,128 @@ def collect_session_turns(session_ids):
         return {"turns": turns, "meta": meta}
 
     want = session_ids if session_ids else None
+    seen_tp = set()
     for path in glob.glob(os.path.join(PROJECTS_DIR, "**", "*.jsonl"), recursive=True):
         sid = os.path.splitext(os.path.basename(path))[0]
         if want is not None and sid not in want:
             continue
-        arr = turns.setdefault(sid, [])
-        m = meta.setdefault(sid, {"first_ts": 0, "last_ts": 0, "models": set()})
-        try:
-            fh = open(path, encoding="utf-8", errors="replace")
-        except Exception:
-            continue
-        with fh:
-            for line in fh:
-                try:
-                    o = json.loads(line)
-                except Exception:
-                    continue
-                t = o.get("type") or ""
-                ts_ms = o.get("timestamp") or 0
-                if ts_ms:
-                    if not m["first_ts"] or ts_ms < m["first_ts"]:
-                        m["first_ts"] = ts_ms
-                    if ts_ms > m["last_ts"]:
-                        m["last_ts"] = ts_ms
+        seen_tp.add(path)
+        fp = _file_fingerprint(path)
+        cached = _JOURNAL_CACHE["turns"].get(path)
+        if cached and cached["fp"] == fp and fp is not None:
+            file_arr = list(cached["arr"])
+            file_m = {"first_ts": cached["meta"]["first_ts"], "last_ts": cached["meta"]["last_ts"], "models": set(cached["meta"]["models"])}
+        else:
+            file_arr = []
+            file_m = {"first_ts": 0, "last_ts": 0, "models": set()}
+            try:
+                fh = open(path, encoding="utf-8", errors="replace")
+            except Exception:
+                continue
+            with fh:
+                for line in fh:
+                    try:
+                        o = json.loads(line)
+                    except Exception:
+                        continue
+                    t = o.get("type") or ""
+                    ts_ms = o.get("timestamp") or 0
+                    if ts_ms:
+                        if not file_m["first_ts"] or ts_ms < file_m["first_ts"]:
+                            file_m["first_ts"] = ts_ms
+                        if ts_ms > file_m["last_ts"]:
+                            file_m["last_ts"] = ts_ms
 
-                pd = o.get("providerData") or {}
-                if not isinstance(pd, dict):
-                    pd = {}
-                model = pd.get("model") or ""
+                    pd = o.get("providerData") or {}
+                    if not isinstance(pd, dict):
+                        pd = {}
+                    model = pd.get("model") or ""
 
-                # 模型切换（逐轮级，比 diagnostics 更细）
-                if model and model not in m["models"]:
-                    m["models"].add(model)
+                    # 模型切换（逐轮级，比 diagnostics 更细）
+                    if model and model not in file_m["models"]:
+                        file_m["models"].add(model)
 
-                usage = pd.get("usage") or {}
-                if not isinstance(usage, dict):
-                    usage = {}
+                    usage = pd.get("usage") or {}
+                    if not isinstance(usage, dict):
+                        usage = {}
 
-                # 压缩事件
-                if pd.get("compactionId") or pd.get("isCompacted"):
-                    arr.append({
-                        "kind": "compact",
-                        "ts": ts_ms,
-                        "time": ts(ts_ms),
-                        "model": model,
-                        "compact_type": pd.get("compactType") or "",
-                        "trigger": pd.get("compactionTrigger") or "",
-                        "context_tokens": pd.get("contextTokens") or 0,
-                        "agent": pd.get("agent") or "",
-                        "agent_id": pd.get("agentId") or "",
-                    })
+                    # 压缩事件
+                    if pd.get("compactionId") or pd.get("isCompacted"):
+                        file_arr.append({
+                            "kind": "compact",
+                            "ts": ts_ms,
+                            "time": ts(ts_ms),
+                            "model": model,
+                            "compact_type": pd.get("compactType") or "",
+                            "trigger": pd.get("compactionTrigger") or "",
+                            "context_tokens": pd.get("contextTokens") or 0,
+                            "agent": pd.get("agent") or "",
+                            "agent_id": pd.get("agentId") or "",
+                        })
 
-                # 逐轮 usage（function_call 与 message 两类带 usage）
-                if usage and t in ("function_call", "message"):
-                    inp = _safe_float(usage.get("inputTokens"))
-                    out = _safe_float(usage.get("outputTokens"))
-                    total = _safe_float(usage.get("totalTokens")) or (inp + out)
-                    # token 拆分
-                    cached = 0
-                    reasoning = 0
-                    for d in (usage.get("inputTokensDetails") or []):
-                        if isinstance(d, dict):
-                            cached += _safe_float(d.get("cached_tokens"))
-                    for d in (usage.get("outputTokensDetails") or []):
-                        if isinstance(d, dict):
-                            reasoning += _safe_float(d.get("reasoning_tokens"))
+                    # 逐轮 usage（function_call 与 message 两类带 usage）
+                    if usage and t in ("function_call", "message"):
+                        inp = _safe_float(usage.get("inputTokens"))
+                        out = _safe_float(usage.get("outputTokens"))
+                        total = _safe_float(usage.get("totalTokens")) or (inp + out)
+                        # token 拆分
+                        cached = 0
+                        reasoning = 0
+                        for d in (usage.get("inputTokensDetails") or []):
+                            if isinstance(d, dict):
+                                cached += _safe_float(d.get("cached_tokens"))
+                        for d in (usage.get("outputTokensDetails") or []):
+                            if isinstance(d, dict):
+                                reasoning += _safe_float(d.get("reasoning_tokens"))
 
-                    # 抬头文本：用户说了什么 / 助手回了什么
-                    brief = ""
-                    msg = o.get("message") or {}
-                    if isinstance(msg, dict):
-                        content = msg.get("content") or ""
-                        if isinstance(content, list):
-                            parts = []
-                            for c in content:
-                                if isinstance(c, dict) and c.get("type") == "text":
-                                    parts.append(str(c.get("text") or ""))
-                            content = " ".join(parts)
-                        brief = str(content)[:200]
-                    if not brief:
-                        brief = str(o.get("content") or "")[:200]
+                        # 抬头文本：用户说了什么 / 助手回了什么
+                        brief = ""
+                        msg = o.get("message") or {}
+                        if isinstance(msg, dict):
+                            content = msg.get("content") or ""
+                            if isinstance(content, list):
+                                parts = []
+                                for c in content:
+                                    if isinstance(c, dict) and c.get("type") == "text":
+                                        parts.append(str(c.get("text") or ""))
+                                content = " ".join(parts)
+                            brief = str(content)[:200]
+                        if not brief:
+                            brief = str(o.get("content") or "")[:200]
 
-                    arr.append({
-                        "kind": "turn",
-                        "ts": ts_ms,
-                        "time": ts(ts_ms),
-                        "type": t,
-                        "model": model,
-                        "requests": int(_safe_float(usage.get("requests")) or 0),
-                        "input": int(inp),
-                        "output": int(out),
-                        "total": int(total),
-                        "cached": int(cached),
-                        "reasoning": int(reasoning),
-                        "brief": brief,
-                        "agent_id": pd.get("agentId") or "",
-                        "tool_calls": o.get("toolCalls") or [],
-                    })
+                        file_arr.append({
+                            "kind": "turn",
+                            "ts": ts_ms,
+                            "time": ts(ts_ms),
+                            "type": t,
+                            "model": model,
+                            "requests": int(_safe_float(usage.get("requests")) or 0),
+                            "input": int(inp),
+                            "output": int(out),
+                            "total": int(total),
+                            "cached": int(cached),
+                            "reasoning": int(reasoning),
+                            "brief": brief,
+                            "agent_id": pd.get("agentId") or "",
+                            "tool_calls": o.get("toolCalls") or [],
+                        })
+        turns.setdefault(sid, []).extend(file_arr)
+        fm = meta.setdefault(sid, {"first_ts": 0, "last_ts": 0, "models": set()})
+        if file_m["first_ts"] and (not fm["first_ts"] or file_m["first_ts"] < fm["first_ts"]):
+            fm["first_ts"] = file_m["first_ts"]
+        if file_m["last_ts"] > fm["last_ts"]:
+            fm["last_ts"] = file_m["last_ts"]
+        fm["models"].update(file_m["models"])
+        _JOURNAL_CACHE["turns"][path] = {
+            "fp": fp, "arr": list(file_arr),
+            "meta": {"first_ts": file_m["first_ts"], "last_ts": file_m["last_ts"], "models": sorted(file_m["models"])},
+        }
+
+    # 清掉已不存在的会话文件缓存
+    if want is not None:
+        for p in list(_JOURNAL_CACHE["turns"].keys()):
+            if p not in seen_tp:
+                del _JOURNAL_CACHE["turns"][p]
 
     # 排序 + 裁剪（防止看板过大），保留最近 600 轮
     for sid, arr in turns.items():
@@ -665,22 +771,117 @@ def current_session_id():
     return ""
 
 
-def collect_all():
-    """完整采集一次，返回 payload。render.py 的实时服务也复用此入口，保证口径一致。"""
+def _agent_calls_from_file(path):
+    """从单个会话 jsonl 提取主会话发起的 Agent 调用及完成摘要。
+
+    只认真实落盘字段：function_call name='Agent' 的 arguments，以及
+    function_call_result 的 output.text。无记录时返回空列表，不虚构关系。
+    """
+    calls, results = [], {}
+    try:
+        fh = open(path, encoding="utf-8", errors="replace")
+    except OSError:
+        return calls
+    with fh:
+        for line in fh:
+            if '"Agent"' not in line:
+                continue
+            try:
+                obj = json.loads(line)
+            except Exception:
+                continue
+            kind = obj.get("type")
+            if kind == "function_call" and obj.get("name") == "Agent":
+                args = obj.get("arguments")
+                if isinstance(args, str):
+                    try:
+                        args = json.loads(args)
+                    except Exception:
+                        args = {}
+                if not isinstance(args, dict):
+                    args = {}
+                calls.append({
+                    "callId": obj.get("callId") or obj.get("id") or "",
+                    "name": args.get("name") or args.get("subagent_type") or "Agent",
+                    "type": args.get("subagent_type") or "",
+                    "title": args.get("description") or args.get("name") or "Agent 调用",
+                    "prompt": args.get("prompt") or "",
+                    "time": ts(obj.get("timestamp")),
+                    "status": "completed",
+                    "result": "",
+                })
+            elif kind == "function_call_result" and obj.get("name") == "Agent":
+                out = obj.get("output")
+                text = out.get("text") if isinstance(out, dict) else (out or "")
+                text = str(text)
+                if len(text) > 6000:
+                    text = text[:6000] + "\n…（结果过长，看板截断展示）"
+                results[obj.get("callId")] = {
+                    "status": obj.get("status") or "completed",
+                    "result": text,
+                }
+    for c in calls:
+        r = results.get(c["callId"], {})
+        c["status"] = r.get("status", c["status"])
+        c["result"] = r.get("result", "")
+    return calls
+
+
+def collect_agents(known_ids):
+    """按会话聚合 Agent 编队数据；按文件指纹缓存，避免实时服务重复重读大文件。"""
+    by_sid = {}
+    if not os.path.isdir(PROJECTS_DIR):
+        return by_sid
+    for path in glob.glob(os.path.join(PROJECTS_DIR, "**", "*.jsonl"), recursive=True):
+        sid = os.path.splitext(os.path.basename(path))[0]
+        if sid not in known_ids:
+            continue
+        fp = _file_fingerprint(path)
+        cached = _JOURNAL_CACHE["agents"].get(path)
+        if cached and cached.get("fp") == fp:
+            calls = cached.get("calls", [])
+        else:
+            calls = _agent_calls_from_file(path)
+            _JOURNAL_CACHE["agents"][path] = {"fp": fp, "calls": calls}
+        if calls:
+            by_sid[sid] = calls
+    return by_sid
+
+
+def collect_all(incremental=False):
+    """采集一次，返回 payload。
+
+    incremental=True（实时服务用）：按文件指纹复用未变化的会话解析结果，
+    只重读变化的 jsonl，并返回真实的采集统计。默认 False 为全量采集（离线快照），
+    行为与旧版一致。两种模式口径完全相同，只是是否复用缓存。
+    """
+    if incremental:
+        _reset_collect_stats()
     db = collect_db()
     audit = collect_audit()
     model_events = collect_diagnostics()
 
     # 逐轮数据：只采集 db 中登记的会话，避免无关存档
     known_ids = {s["id"] for s in db["sessions"]}
-    turns_data = collect_session_turns(known_ids)
+    # deep 先跑并统计文件读写；turns 复用同一批指纹结果
     deep = collect_deep_stats(known_ids)
+    turns_data = collect_session_turns(known_ids)
+
+    active = [
+        {"id": s["id"], "title": s["title"], "updated_ms": s.get("updated_ms", 0)}
+        for s in db["sessions"] if s.get("status") == "working"
+    ]
+    stats = dict(_COLLECT_STATS)
+    stats["total"] = len(known_ids)
+    stats["incremental"] = incremental
 
     return {
         "generated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S"),
         "db_path": DB_PATH,
         "current_session_id": current_session_id(),
         "sessions": db["sessions"],
+        "active_sessions": active,
+        "collection_stats": stats,
         "interruptions": db["interruptions"],
         "audit_by_session": audit["by_session"],
         "audit_events": audit["events"],
@@ -688,6 +889,7 @@ def collect_all():
         "turns": turns_data["turns"],
         "turn_meta": turns_data["meta"],
         "deep": deep,
+        "agents_by_session": collect_agents(known_ids),
     }
 
 
