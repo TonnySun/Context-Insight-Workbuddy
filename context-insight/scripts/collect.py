@@ -88,6 +88,50 @@ def json_for_script(obj):
     return json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
+def current_user_id(conn):
+    """判定当前账号 user_id，用于过滤混入本地库的其他账号会话。
+
+    优先级：
+      1. 环境变量 CODEBUDDY_SESSION_ID 对应的会话 user_id（最准）
+      2. 最新更新的会话 user_id（无环境变量时兜底）
+    取不到返回空字符串，此时不过滤（保持旧行为，避免误删数据）。
+    """
+    sid = os.environ.get("CODEBUDDY_SESSION_ID", "").strip()
+    if sid:
+        try:
+            r = conn.execute("SELECT user_id FROM sessions WHERE id=?", (sid,)).fetchone()
+            if r and r["user_id"]:
+                return r["user_id"]
+        except Exception:
+            pass
+    try:
+        r = conn.execute("SELECT user_id FROM sessions WHERE user_id IS NOT NULL "
+                         "ORDER BY updated_at DESC LIMIT 1").fetchone()
+        if r:
+            return r["user_id"]
+    except Exception:
+        pass
+    return ""
+
+
+def space_groups(conn, uid):
+    """返回 {space_id: space_name} 与 {session_id: group_name}。
+
+    WorkBuddy 的分组就是「空间」：sessions.space_id → spaces.name。
+    group_title/group_id 目前在宿主全部为空，不能作为分组来源。
+    只取当前账号的空间；无空间或 space_id=-1 的会话归入「默认分组」。
+    """
+    names = {}
+    if uid:
+        try:
+            for r in conn.execute("SELECT id, name FROM spaces "
+                                  "WHERE deleted_at=-1 AND user_id=?", (uid,)):
+                names[r["id"]] = r["name"]
+        except Exception:
+            pass
+    return names
+
+
 # ---------- 1. 数据库 ----------
 def collect_db():
     result = {"sessions": [], "interruptions": []}
@@ -97,19 +141,31 @@ def collect_db():
     conn = sqlite3.connect(uri, uri=True)
     conn.row_factory = sqlite3.Row
 
+    uid = current_user_id(conn)
+    names = space_groups(conn, uid)
+    result["current_user_id"] = uid
+    result["spaces"] = [{"id": k, "name": v} for k, v in sorted(names.items(),
+                                                                key=lambda x: x[1])]
+
     try:
         rows = conn.execute("""
             SELECT s.*, u.used, u.size, u.updated_at AS usage_updated_at, u.credit_json
             FROM sessions s
             LEFT JOIN session_usage u ON u.session_id = s.id
+            WHERE (? = '' OR s.user_id = ?)
             ORDER BY COALESCE(u.updated_at, s.updated_at) DESC
-        """).fetchall()
+        """, (uid, uid)).fetchall()
     except Exception:
         # 兼容 session_usage 不存在的旧库
-        rows = conn.execute("SELECT s.* FROM sessions s ORDER BY s.updated_at DESC").fetchall()
+        rows = conn.execute("SELECT s.* FROM sessions s "
+                            "WHERE (? = '' OR user_id = ?) "
+                            "ORDER BY updated_at DESC", (uid, uid)).fetchall()
 
     for r in rows:
         d = dict(r)
+        # 真实分组：WorkBuddy 的「分组」就是空间；group_title/group_id 宿主目前全空
+        sid_raw = d.get("space_id")
+        group = names.get(sid_raw, "默认分组") if sid_raw and sid_raw != -1 else "默认分组"
         credits = parse_json(d.get("credit_json"), {})
         if not isinstance(credits, dict):
             credits = {}
@@ -138,9 +194,9 @@ def collect_db():
             "credits": [round(_safe_float(v), 2) for v in credits.values()],
             "context_window": d.get("context_window") or 0,
             "thought_level": d.get("thought_level") or "",
-            # WorkBuddy 会话没有「工作区」业务概念，只有分组；无分组会话在渲染层统一归入「默认分组」
-            "group_id": d.get("group_id") or "",
-            "group_title": d.get("group_title") or "",
+            # WorkBuddy 没有「工作区」概念，界面的分组来自空间：space_id → spaces.name
+            "group_id": str(sid_raw) if sid_raw and sid_raw != -1 else "",
+            "group_title": group,
         })
 
     try:
@@ -936,6 +992,8 @@ def collect_all(incremental=False):
         "generated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M:%S"),
         "db_path": DB_PATH,
         "current_session_id": current_session_id(),
+        "current_user_id": db.get("current_user_id", ""),
+        "spaces": db.get("spaces", []),
         "sessions": db["sessions"],
         "active_sessions": active,
         "collection_stats": stats,
