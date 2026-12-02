@@ -332,7 +332,7 @@ td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
       <button data-p="today">今天</button><button data-p="7d">近 7 天</button><button class="on" data-p="30d">近 30 天</button>
     </div>
   </div>
-  <div class="mv-note"><b>口径说明：</b>会话/轮次/Token/缓存/工具/命令/Agent 来自本地真实落盘；<b>现金金额、内容块级耗时、系统提示词正文、工具 schema、逐文件 token 清单无真实字段</b>，界面按不可得处理，不编造数字。归档筛选使用浏览器本地保存的归档状态；分组取会话真实 group_title，为空则归入「默认分组」。</div>
+  <div class="mv-note"><b>口径说明：</b>会话/轮次/Token/缓存/工具/命令/Agent 来自本地真实落盘；<b>现金金额、内容块级耗时、系统提示词正文、工具 schema、逐文件 token 清单无真实字段</b>，界面按不可得处理，不编造数字。归档筛选使用浏览器本地保存的归档状态；分组取 WorkBuddy 真实空间名（sessions.space_id → spaces.name），只显示当前账号会话，无空间归入「默认分组」；group_title/group_id 宿主目前全空，不作为分组来源。</div>
   <div class="mv-grid6" id="mvKpis"></div>
   <div class="mv-row2">
     <div class="mv-card"><h2>◔ 区间用量 <span class="r" id="mvTrendSum"></span></h2><div id="mvTrend"></div><div class="mv-legend"><span><b style="background:#3b82f6"></b>Token</span><span><b style="background:#8b5cf6"></b>积分</span><span><b style="background:#e5e7eb"></b>现金 —（无账单字段）</span></div><div id="mvDailyBill" style="margin-top:12px;border-top:1px solid #eef0f3;padding-top:10px"></div></div>
@@ -516,7 +516,7 @@ function openDrawer(s){
     ['缓存 / 推理',fmt(d.cached)+' / '+fmt(d.reasoning)],
     ['上下文快照',(s.size||0)>0?(fmt(s.used)+' / '+fmt(s.size)+' tok（'+pctf(s.pct||0)+'）'):'—（无快照）'],
     ['压缩事件',String(d.compacts||0)],['积分',(s.credit_count||0)+' 次 · '+fmtCredit(s.credit_total)+'（真实·非现金）'],
-    ['预估费用','—（宿主无成本字段，不可得）'],['分组',esc(mvGroup?s.group_title||'默认分组':'默认分组')]];
+    ['预估费用','—（宿主无成本字段，不可得）'],['分组',esc(mvGroup(s))]];
   document.getElementById('sec-stats').innerHTML='<div class="card"><h2>Context Stats</h2><table>'+rows.map(x=>'<tr><td style="color:var(--muted);width:140px">'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table></div>'+
     '<div class="card"><h2>技能 / 工具（本会话）</h2><div class="legend">'+(Object.entries(d.skills||{}).map(x=>'<span>◈ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无技能加载</span>')+'</div><div class="legend" style="margin-top:8px">'+(Object.entries(d.tools||{}).slice(0,10).map(x=>'<span>◇ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无工具调用</span>')+'</div></div>';
 
