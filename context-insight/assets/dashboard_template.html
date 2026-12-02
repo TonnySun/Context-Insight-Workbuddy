@@ -332,10 +332,10 @@ td{padding:7px 6px;border-bottom:1px solid #f0f1f3}
       <button data-p="today">今天</button><button data-p="7d">近 7 天</button><button class="on" data-p="30d">近 30 天</button>
     </div>
   </div>
-  <div class="mv-note"><b>口径说明：</b>会话/轮次/Token/缓存/工具/命令/Agent 来自本地真实落盘；<b>费用、内容块级耗时、系统提示词正文、工具 schema、逐文件 token 清单无真实字段</b>，界面按不可得处理，不编造数字。归档筛选使用浏览器本地保存的归档状态；分组取会话真实 group_title，为空则归入「默认分组」。</div>
+  <div class="mv-note"><b>口径说明：</b>会话/轮次/Token/缓存/工具/命令/Agent 来自本地真实落盘；<b>现金金额、内容块级耗时、系统提示词正文、工具 schema、逐文件 token 清单无真实字段</b>，界面按不可得处理，不编造数字。归档筛选使用浏览器本地保存的归档状态；分组取会话真实 group_title，为空则归入「默认分组」。</div>
   <div class="mv-grid6" id="mvKpis"></div>
   <div class="mv-row2">
-    <div class="mv-card"><h2>◔ 区间用量 <span class="r" id="mvTrendSum"></span></h2><div id="mvTrend"></div><div class="mv-legend"><span><b style="background:#3b82f6"></b>Token</span><span><b style="background:#22c55e"></b>逐轮请求</span></div></div>
+    <div class="mv-card"><h2>◔ 区间用量 <span class="r" id="mvTrendSum"></span></h2><div id="mvTrend"></div><div class="mv-legend"><span><b style="background:#3b82f6"></b>Token</span><span><b style="background:#8b5cf6"></b>积分</span><span><b style="background:#e5e7eb"></b>现金 —（无账单字段）</span></div><div id="mvDailyBill" style="margin-top:12px;border-top:1px solid #eef0f3;padding-top:10px"></div></div>
     <div class="mv-card"><h2>◈ 活跃度 <span class="r">点色块按日筛选</span></h2><div class="mv-heathead"><span>10月</span><span>11月</span><span>12月</span></div><div class="mv-heat" id="mvHeat"></div><div class="mv-legend" id="mvHeatLegend"></div></div>
   </div>
   <div class="mv-row2">
@@ -515,7 +515,7 @@ function openDrawer(s){
     ['累计请求 Token',fmt(d.total_tokens)],['输入 / 输出',fmt(d.input)+' / '+fmt(d.output)],
     ['缓存 / 推理',fmt(d.cached)+' / '+fmt(d.reasoning)],
     ['上下文快照',(s.size||0)>0?(fmt(s.used)+' / '+fmt(s.size)+' tok（'+pctf(s.pct||0)+'）'):'—（无快照）'],
-    ['压缩事件',String(d.compacts||0)],['积分',(s.credit_count||0)+' 次 · '+(s.credit_total||0).toFixed(2)+'（非账单）'],
+    ['压缩事件',String(d.compacts||0)],['积分',(s.credit_count||0)+' 次 · '+fmtCredit(s.credit_total)+'（真实·非现金）'],
     ['预估费用','—（宿主无成本字段，不可得）'],['分组',esc(mvGroup?s.group_title||'默认分组':'默认分组')]];
   document.getElementById('sec-stats').innerHTML='<div class="card"><h2>Context Stats</h2><table>'+rows.map(x=>'<tr><td style="color:var(--muted);width:140px">'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('')+'</table></div>'+
     '<div class="card"><h2>技能 / 工具（本会话）</h2><div class="legend">'+(Object.entries(d.skills||{}).map(x=>'<span>◈ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无技能加载</span>')+'</div><div class="legend" style="margin-top:8px">'+(Object.entries(d.tools||{}).slice(0,10).map(x=>'<span>◇ '+esc(x[0])+' ×'+x[1]+'</span>').join('')||'<span>无工具调用</span>')+'</div></div>';
@@ -609,7 +609,7 @@ function renderDetail(){
       '<div class="dkpi"><div class="l">技能 / 工具</div><div class="v">'+Object.keys(d.skills||{}).length+' / '+Object.keys(d.tools||{}).length+'</div><div class="s">本会话去重</div></div>'+
     '</div>'+
     '<table class="dtable"><tr><th style="width:150px">字段</th><th>值</th></tr>'+
-      [['会话 ID',s.id],['标题',s.title||'（无标题）'],['模型',s.model||'—'],['状态',s.status||'—'],['分组',(s.group_title||'默认分组')],['创建时间',s.created||'—'],['更新时间',s.updated||'—'],['最后消息',d.last_message||'—'],['预估费用','—（无账单字段）'],['耗时','已移除（无内容块级计时）']].map(x=>'<tr><td>'+x[0]+'</td><td>'+esc(x[1])+'</td></tr>').join('')+
+      [['会话 ID',s.id],['标题',s.title||'（无标题）'],['模型',s.model||'—'],['状态',s.status||'—'],['分组',(s.group_title||'默认分组')],['创建时间',s.created||'—'],['更新时间',s.updated||'—'],['最后消息',d.last_message||'—'],['预估费用','现金 —（无账单字段）'],['WorkBuddy 积分',fmtCredit(s.credit_total)+' · '+(s.credit_count||0)+' 次（真实）'],['耗时','已移除（无内容块级计时）']].map(x=>'<tr><td>'+x[0]+'</td><td>'+esc(x[1])+'</td></tr>').join('')+
     '</table>';
   const stack='<div class="dstack">'+COMP.map(x=>'<i style="width:'+((c[x[0]]||0)/tot*100)+'%;background:'+x[2]+'" title="'+x[1]+'"></i>').join('')+'</div><div class="legend">'+COMP.map(x=>{const v=c[x[0]]||0;const note=v===0?(x[0]==='system'||x[0]==='tools'?' · 未落盘':x[0]==='other'?' · 无独立记录':''):'';return '<span><b style="background:'+x[2]+'"></b>'+x[1]+' '+fmt(v)+' ('+(v/tot*100).toFixed(1)+'%)'+note+'</span>';}).join('')+'</div>';
   const bodyToken=
@@ -662,6 +662,7 @@ const _mvNow=new Date();
 const MV={today:_mvNow.getFullYear()+'-'+String(_mvNow.getMonth()+1).padStart(2,'0')+'-'+String(_mvNow.getDate()).padStart(2,'0'),preset:'30d',start:'',end:'',archive:'all',keyword:'',sort:'recent',ws:'all',heatMetric:'tokens',archived:new Set()};
 try{MV.archived=new Set(JSON.parse(localStorage.getItem('ci_archived')||'[]'));}catch(e){}
 function fmtM(n){n=n||0;return n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e3?(n/1e3).toFixed(1)+'k':String(n);}
+function fmtCredit(n){n=n||0;return n>=10000?(n/10000).toFixed(2)+'万':Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});}
 function mvGroup(s){const g=String((s&&s.group_title)||'').trim();return g||'默认分组';}
 function mvSaveArchived(){try{localStorage.setItem('ci_archived',JSON.stringify([...MV.archived]));}catch(e){}}
 function mvFmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -686,10 +687,11 @@ function mvRank(obj,total,color,unit){const a=Object.entries(obj).sort((x,y)=>y[
 function renderMVKpis(arr){
   const tok=mvSum(arr,s=>(s._deep||{}).total_tokens),turns=mvSum(arr,s=>(s._deep||{}).turns),input=mvSum(arr,s=>(s._deep||{}).input),cached=mvSum(arr,s=>(s._deep||{}).cached);
   const tools=mvObjSum(arr,'tools'),toolExec=mvSum(arr,s=>((s._deep||{}).activity||{}).tool_exec),arch=arr.filter(s=>MV.archived.has(s.id)).length;
+  const cred=mvSum(arr,s=>s.credit_total),cc=mvSum(arr,s=>s.credit_count);
   const cards=[
     ['全部会话',comma(arr.length),'<small>个</small>','其中已归档 '+arch+' 个'],
     ['Token 消耗',fmtM(tok),'<small>tok</small>','轮次 '+comma(turns)],
-    ['预估费用','—','<small>无账单</small>','宿主无成本/单价字段'],
+    ['费用账单',fmtCredit(cred)+' <small>积分</small>','<small>现金 —</small>','积分真实 · 现金无账单字段 · '+comma(cc)+' 次'],
     ['缓存命中',input?(cached/input*100).toFixed(2)+'%':'—','','含 '+arr.filter(s=>((s._deep||{}).input||0)>0).length+' 个会话'],
     ['工具调用',comma(Object.values(tools).reduce((a,b)=>a+b,0)),'<small>次</small>','工具执行 '+comma(toolExec)+' 次 · 无耗时'],
     ['活跃时长','—','<small>不可得</small>','无内容块级计时，改真实事件计数']
@@ -697,16 +699,37 @@ function renderMVKpis(arr){
   document.getElementById('mvKpis').innerHTML=cards.map(x=>'<div class="mv-kpi"><div class="l">'+x[0]+'</div><div class="v">'+x[1]+x[2]+'</div><div class="s">'+x[3]+'</div></div>').join('');
 }
 function renderMVTrend(arr){
-  const days=[];const end=new Date(MV.end+'T00:00:00');
-  for(let i=6;i>=0;i--){const d=new Date(end);d.setDate(d.getDate()-i);days.push(mvFmtDate(d));}
-  const toks=days.map(d=>(D.daily||{})[d]||{}),mx=Math.max(1,...toks.map(x=>x.used||0));
-  const req=days.map(d=>arr.reduce((a,s)=>a+((s._turns||[]).filter(t=>t.kind==='turn'&&(t.time||'').slice(0,10)===d).length),0));
-  const mxr=Math.max(1,...req),W=680,H=150,bw=W/days.length;
-  const bars=toks.map((x,i)=>{const h=(x.used||0)/mx*110;return '<rect x="'+(i*bw+bw*0.22).toFixed(1)+'" y="'+(120-h).toFixed(1)+'" width="'+(bw*0.56).toFixed(1)+'" height="'+Math.max(1,h).toFixed(1)+'" rx="3" fill="#3b82f6"/><text x="'+(i*bw+bw/2).toFixed(1)+'" y="142" text-anchor="middle" font-size="9" fill="#9ca3af">'+days[i].slice(5)+'</text>';}).join('');
-  const line=req.map((v,i)=>(i?'L':'M')+(i*bw+bw/2).toFixed(1)+' '+(115-v/mxr*95).toFixed(1)).join(' ');
-  document.getElementById('mvTrend').innerHTML='<svg class="mv-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><line x1="0" y1="120" x2="'+W+'" y2="120" stroke="#e5e7eb"/>'+bars+'<path d="'+line+'" fill="none" stroke="#22c55e" stroke-width="2"/></svg>';
-  document.getElementById('mvTrendSum').textContent='Token '+fmtM(toks.reduce((a,x)=>a+(x.used||0),0))+' · 请求 '+comma(req.reduce((a,b)=>a+b,0));
+  const RD=D.daily_bill||{};
+  const days=[];const st=new Date(MV.start+'T00:00:00'),en=new Date(MV.end+'T00:00:00');
+  for(let d=new Date(st);d<=en&&days.length<=62;d.setDate(d.getDate()+1))days.push(mvFmtDate(d));
+  const rows=days.map(d=>{const x=RD[d]||{};return {d:d,tok:x.tok||0,credit:x.credit||0,events:x.events||0};});
+  const mxT=Math.max(1,...rows.map(x=>x.tok)),mxC=Math.max(1,...rows.map(x=>x.credit));
+  const W=680,H=168,bw=W/Math.max(1,rows.length),barw=Math.min(bw*0.58,34);
+  const skip=rows.length>16?Math.ceil(rows.length/12):1;
+  const bars=rows.map((x,i)=>{const h=x.tok/mxT*102;return '<rect x="'+(i*bw+(bw-barw)/2).toFixed(1)+'" y="'+(118-h).toFixed(1)+'" width="'+barw.toFixed(1)+'" height="'+Math.max(0,h).toFixed(1)+'" rx="3" fill="#3b82f6"><title>'+x.d+' Token '+fmt(x.tok)+' · 积分 '+fmtCredit(x.credit)+'</title></rect>'+(i%skip===0?'<text x="'+(i*bw+bw/2).toFixed(1)+'" y="139" text-anchor="middle" font-size="9" fill="#9ca3af">'+x.d.slice(5)+'</text>':'');}).join('');
+  const line=rows.map((x,i)=>(i?'L':'M')+(i*bw+bw/2).toFixed(1)+' '+(114-x.credit/mxC*88).toFixed(1)).join(' ');
+  document.getElementById('mvTrend').innerHTML='<svg class="mv-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><line x1="0" y1="118" x2="'+W+'" y2="118" stroke="#e5e7eb"/>'+bars+'<path d="'+line+'" fill="none" stroke="#8b5cf6" stroke-width="2.2"/>'+rows.map((x,i)=>'<circle cx="'+(i*bw+bw/2).toFixed(1)+'" cy="'+(114-x.credit/mxC*88).toFixed(1)+'" r="2.6" fill="#8b5cf6"><title>'+x.d+' 积分 '+fmtCredit(x.credit)+'</title></circle>').join('')+'</svg>';
+  const tT=rows.reduce((a,x)=>a+x.tok,0),tC=rows.reduce((a,x)=>a+x.credit,0);
+  document.getElementById('mvTrendSum').textContent=MV.start+' → '+MV.end+' · Token '+fmtM(tT)+' · 积分 '+fmtCredit(tC)+' · 现金 —';
+  const has=rows.filter(x=>x.tok||x.credit);
+  const BILL=!!window.__ciBillOpen;
+  const head='<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);background:#fafbfc;border:1px solid #eef0f3;border-radius:6px;padding:7px 10px;cursor:pointer" id="mvBillToggle">'
+    +'<b style="color:var(--text)">每日账单明细</b><span>'+has.length+' 天有消耗</span>'
+    +'<span style="margin-left:auto">Token '+fmtM(tT)+' · 积分 '+fmtCredit(tC)+' · 现金 —</span>'
+    +'<button style="border:0;background:none;color:#2563eb;font-weight:600;cursor:pointer" id="mvBillBtn">'+(BILL?'收起 ▴':'展开 ▾')+'</button></div>';
+  const note='<div style="font-size:11px;color:var(--muted);margin:6px 0 4px">积分来自逐轮 rawUsage.credit，Token 来自逐轮 usage，均按事件真实时间归日；现金无落盘字段，不估算。</div>';
+  const table=has.length?('<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:var(--muted);text-align:left"><th style="padding:5px 6px;border-bottom:1px solid #eef0f3;position:sticky;top:0;background:#fff;z-index:1">日期</th><th style="padding:5px 6px;border-bottom:1px solid #eef0f3;text-align:right;position:sticky;top:0;background:#fff;z-index:1">Token</th><th style="padding:5px 6px;border-bottom:1px solid #eef0f3;text-align:right;position:sticky;top:0;background:#fff;z-index:1">积分</th><th style="padding:5px 6px;border-bottom:1px solid #eef0f3;text-align:right;position:sticky;top:0;background:#fff;z-index:1">现金</th></tr></thead><tbody>'
+    +has.map(x=>'<tr><td data-day="'+x.d+'" class="mv-billday" title="点击筛选该日" style="cursor:pointer;padding:4px 6px;border-bottom:1px solid #f5f6f8">'+x.d+'</td><td style="padding:4px 6px;border-bottom:1px solid #f5f6f8;text-align:right">'+fmtM(x.tok)+'</td><td style="padding:4px 6px;border-bottom:1px solid #f5f6f8;text-align:right;color:#8b5cf6">'+fmtCredit(x.credit)+'</td><td style="padding:4px 6px;border-bottom:1px solid #f5f6f8;text-align:right;color:var(--muted)">—</td></tr>').join('')
+    +'</tbody></table>'):'<div class="empty">所选区间无消耗记录</div>';
+  document.getElementById('mvDailyBill').innerHTML=head+'<div id="mvBillBody" style="display:'+(BILL?'block':'none')+';max-height:252px;overflow-y:auto;border:1px solid #eef0f3;border-top:0;border-radius:0 0 6px 6px">'+note+table+'</div>';
+  document.getElementById('mvBillToggle').onclick=function(){
+    var open=!window.__ciBillOpen;window.__ciBillOpen=open;
+    document.getElementById('mvBillBody').style.display=open?'block':'none';
+    document.getElementById('mvBillBtn').textContent=open?'收起 ▴':'展开 ▾';
+  };
+  document.querySelectorAll('.mv-billday').forEach(td=>td.onclick=()=>{MV.preset='custom';MV.start=MV.end=td.dataset.day;renderDSHMain();});
 }
+
 function renderMVHeat(){
   const days=[];const end=new Date(MV.end+'T00:00:00');end.setDate(end.getDate()+(6-end.getDay())%7);
   for(let w=12;w>=0;w--){for(let d=0;d<7;d++){const x=new Date(end);x.setDate(x.getDate()-w*7-(6-d));days.push(x);}}
@@ -745,7 +768,7 @@ function renderMVSessions(){
   const archSel='<select class="mv-arch" id="mvArchiveSel"><option value="all">全部会话（显示已归档）</option><option value="active">隐藏已归档</option><option value="archived">仅显示已归档</option></select>';
   const sort='<div class="mv-sort"><button class="mv-sortb'+(MV.sort==='recent'?' on':'')+'" data-s="recent">最近更新</button><button class="mv-sortb'+(MV.sort==='tokens'?' on':'')+'" data-s="tokens">Token总用量</button><button class="mv-sortb'+(MV.sort==='pct'?' on':'')+'" data-s="pct">当前上下文</button></div>';
   const chips='<div class="mv-chips"><span class="mv-chip'+(MV.ws==='all'?' on':'')+'" data-w="all">全部 '+base.length+'</span>'+Object.entries(w).map(x=>'<span class="mv-chip'+(MV.ws===x[0]?' on':'')+'" data-w="'+esc(x[0])+'">'+esc(x[0])+' '+x[1]+'</span>').join('')+'</div>';
-  const cards=arr.map(s=>{const d=s._deep||{},p=Math.min(100,s.pct||0),pc=p>=100?'var(--red)':p>=70?'var(--amber)':'var(--blue)',ar=MV.archived.has(s.id);return '<div class="mv-scard" data-id="'+esc(s.id)+'"><button class="mv-archbtn'+(ar?' on':'')+'" data-arc="'+esc(s.id)+'">'+(ar?'取消归档':'归档')+'</button><div class="t">'+esc(s.title||'（无标题会话）')+'</div><div class="meta"><b>'+esc(mvGroup(s))+'</b><span>'+esc((s.updated||'').slice(0,10))+'</span>'+(s.status==='working'?'<span class="tag">● 活跃</span>':'')+(ar?'<span class="mv-tag">已归档</span>':'')+'</div><div class="body"><div class="mv-mini" style="background:conic-gradient('+pc+' '+(p*3.6)+'deg,#eef0f3 '+(p*3.6)+'deg 360deg);color:'+pc+'"><span>'+pctf(p)+'</span></div><div class="mv-num"><b>'+fmtM(d.total_tokens)+'</b><span>Token 总用量 · '+(d.turns||0)+' 轮</span></div></div><div class="mv-last">'+esc(d.last_message||'（无消息摘要）')+'</div></div>';}).join('')||'<div class="empty">当前筛选条件下无会话</div>';
+  const cards=arr.map(s=>{const d=s._deep||{},p=Math.min(100,s.pct||0),pc=p>=100?'var(--red)':p>=70?'var(--amber)':'var(--blue)',ar=MV.archived.has(s.id);return '<div class="mv-scard" data-id="'+esc(s.id)+'"><button class="mv-archbtn'+(ar?' on':'')+'" data-arc="'+esc(s.id)+'">'+(ar?'取消归档':'归档')+'</button><div class="t">'+esc(s.title||'（无标题会话）')+'</div><div class="meta"><b>'+esc(mvGroup(s))+'</b><span>'+esc((s.updated||'').slice(0,10))+'</span>'+((s.credit_total||0)>0?'<span>积分 '+fmtCredit(s.credit_total)+'</span>':'')+(s.status==='working'?'<span class="tag">● 活跃</span>':'')+(ar?'<span class="mv-tag">已归档</span>':'')+'</div><div class="body"><div class="mv-mini" style="background:conic-gradient('+pc+' '+(p*3.6)+'deg,#eef0f3 '+(p*3.6)+'deg 360deg);color:'+pc+'"><span>'+pctf(p)+'</span></div><div class="mv-num"><b>'+fmtM(d.total_tokens)+'</b><span>Token 总用量 · '+(d.turns||0)+' 轮</span></div></div><div class="mv-last">'+esc(d.last_message||'（无消息摘要）')+'</div></div>';}).join('')||'<div class="empty">当前筛选条件下无会话</div>';
   document.getElementById('mvSessionsCard').innerHTML='<div class="mv-sesshead"><h2>会话 '+arr.length+'</h2><input class="mv-search" id="mvSearch" placeholder="搜索会话 / 分组…" value="'+esc(MV.keyword)+'">'+archSel+sort+'</div>'+chips+'<div class="mv-cards">'+cards+'</div>';
   document.getElementById('mvSearch').oninput=e=>{MV.keyword=e.target.value;renderMVSessions();const el=document.getElementById('mvSearch');el.focus();el.setSelectionRange(el.value.length,el.value.length);};
   document.getElementById('mvArchiveSel').value=MV.archive;
