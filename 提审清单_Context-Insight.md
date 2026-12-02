@@ -1,4 +1,4 @@
-# Context Insight v1.1.1 · 上架操作手册
+# Context Insight v1.1.2 · 上架操作手册
 
 两个目标：**WorkBuddy 技能市场** + **GitHub 公开仓库**。本文件是操作清单，`context-insight.zip` 与 `context-insight-repo/` 均已备好。
 
@@ -14,7 +14,7 @@
 | `提审清单_Context-Insight.md`（本文件） | **上架操作手册**：平台字段、文案、GitHub 步骤。 |
 | `context-insight-repo/README.md` | GitHub 仓库首页展示文档。 |
 
-`SKILL.md` frontmatter 已含上架必需字段：`name` / `version: 1.1.1` / `author: 德哥聊AI` / `display_name` / `display_name_en` / `description` / `description_zh` / `description_en`。
+`SKILL.md` frontmatter 已含上架必需字段：`name` / `version: 1.1.2` / `author: 德哥聊AI` / `display_name` / `display_name_en` / `description` / `description_zh` / `description_en`。
 
 ---
 
@@ -29,7 +29,7 @@
 | 字段 | 值 | 状态 |
 |---|---|---|
 | name | `context-insight` | ✅ kebab-case |
-| version | `1.1.1` | ✅ SemVer 三段式 |
+| version | `1.1.2` | ✅ SemVer 三段式 |
 | author | 德哥聊AI | ✅ |
 | display_name | Context Insight · WorkBuddy 上下文洞察 | ✅ |
 | display_name_en | Context Insight - WorkBuddy Context Observer | ✅ |
@@ -99,7 +99,7 @@ Context Insight 读取你本机 WorkBuddy 的逐轮用量记录，生成可视�
 ```powershell
 git init
 git add -A
-git commit -m "Release v1.1.1"
+git commit -m "Release v1.1.2"
 git remote add origin https://github.com/TonnySun/Context-Insight-Workbuddy.git
 git branch -M main
 git push -u origin main
