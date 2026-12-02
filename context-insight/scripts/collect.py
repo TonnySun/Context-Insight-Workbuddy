@@ -23,7 +23,7 @@ from datetime import datetime
 # ---- 局部采集缓存：按文件指纹 (mtime_ns, size) 复用未变化的会话解析结果 ----
 # 每个会话一个独立 jsonl；只有 mtime/size 变化才重读，未变化直接复用上次结果。
 # 进程内缓存，服务常驻时跨请求复用；离线模式每次新进程自然为空、全量采集。
-_JOURNAL_CACHE = {"deep": {}, "turns": {}, "agents": {}}
+_JOURNAL_CACHE = {"deep": {}, "turns": {}, "agents": {}, "bill": {}}
 _COLLECT_STATS = {"reread": 0, "reused": 0, "new": 0, "removed": 0}
 
 
@@ -848,6 +848,63 @@ def collect_agents(known_ids):
     return by_sid
 
 
+def collect_daily_bill():
+    """按事件真实时间聚合每日 Token 与积分。
+
+    与 render.py 的 daily 不同：daily 是按会话 updated 日把整笔积分归因，口径不准；
+    这里逐轮读取 rawUsage.credit / rawUsage.total_tokens，按事件毫秒时间戳归日。
+    金额字段在宿主全部落盘中均无记录，因此只输出积分，现金由渲染层显示 —。
+    按文件指纹缓存，实时服务增量模式下只重读变化的 jsonl。
+    """
+    if not os.path.isdir(PROJECTS_DIR):
+        return {}
+    merged = {}
+    for path in glob.glob(os.path.join(PROJECTS_DIR, "**", "*.jsonl"), recursive=True):
+        fp = _file_fingerprint(path)
+        cached = _JOURNAL_CACHE["bill"].get(path)
+        if cached and cached.get("fp") == fp:
+            per_file = cached.get("days", {})
+        else:
+            per_file = {}
+            try:
+                with open(path, encoding="utf-8", errors="replace") as fh:
+                    for line in fh:
+                        try:
+                            o = json.loads(line)
+                        except Exception:
+                            continue
+                        ms = o.get("timestamp")
+                        if not isinstance(ms, (int, float)):
+                            continue
+                        pd = o.get("providerData") or {}
+                        ru = pd.get("rawUsage") or {}
+                        us = pd.get("usage") or {}
+                        tok = _safe_float(ru.get("total_tokens") or us.get("totalTokens") or 0)
+                        cr = _safe_float(ru.get("credit") or 0)
+                        if not tok and not cr:
+                            continue
+                        d = day(ms)
+                        if not d:
+                            continue
+                        e = per_file.setdefault(d, {"tok": 0.0, "credit": 0.0, "events": 0})
+                        e["tok"] += tok
+                        e["credit"] += cr
+                        e["events"] += 1
+            except OSError:
+                per_file = {}
+            _JOURNAL_CACHE["bill"][path] = {"fp": fp, "days": per_file}
+        for d, e in per_file.items():
+            m = merged.setdefault(d, {"tok": 0.0, "credit": 0.0, "events": 0})
+            m["tok"] += e["tok"]
+            m["credit"] += e["credit"]
+            m["events"] += e["events"]
+    return {
+        d: {"tok": int(round(v["tok"])), "credit": round(v["credit"], 2),
+            "events": v["events"]}
+        for d, v in sorted(merged.items())
+    }
+
+
 def collect_all(incremental=False):
     """采集一次，返回 payload。
 
@@ -890,6 +947,7 @@ def collect_all(incremental=False):
         "turn_meta": turns_data["meta"],
         "deep": deep,
         "agents_by_session": collect_agents(known_ids),
+        "daily_bill": collect_daily_bill(),
     }
 
 
